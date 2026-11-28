@@ -1,0 +1,52 @@
+/* Giao diện theo menu SauCop: nền kem + lá xanh, chữ MENU xanh nghiêng, giá vàng, nút giỏ nổi */
+:root{--g:#14532d;--e:#1d7a2a;--m:#eaf4d8;--br:#4a2c17;--au:#c99a2e;--bd:#e7e3c8;--mu:#6b6a55}
+body{font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 10% 0,#fff7c2 0,#f7f5df 32%,#eef3dc 70%,#e5efd5);color:#1f2a1c}
+header{background:linear-gradient(180deg,#fffdf0ee,#f6f4e0d9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#4a2c17;box-shadow:0 2px 14px #5a3a1e22;position:relative}
+.lg{width:46px;height:46px;border:2px solid #6b3f1d;box-shadow:0 3px 8px #5a3a1e55}
+.bn{color:#4a2c17;text-shadow:none;font-weight:900;letter-spacing:1.5px}
+header button{background:linear-gradient(#2fa040,#1b6e2b);color:#fff;box-shadow:0 2px 0 #0f4a1c;font-weight:700}
+#v{position:relative;z-index:1;background:none}
+nav{background:#fffdf4f2;box-shadow:0 -4px 16px #4a2c1718}
+nav button.on{color:var(--e)}
+.lf{position:fixed;width:min(44vw,210px);pointer-events:none;z-index:0}
+.lf.tl{top:58px;left:0}.lf.tr{top:58px;right:0;transform:scaleX(-1)}.lf.bl{bottom:62px;left:0;transform:scaleY(-1)}.lf.br{bottom:62px;right:0;transform:scale(-1)}
+.glow{position:fixed;top:-60px;left:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(#fff9b8cc,#fff9b800 70%);pointer-events:none;z-index:0}
+/* tiêu đề + tìm kiếm + nhóm */
+.mh{display:flex;align-items:flex-end;gap:10px;margin:2px 2px 10px}
+.mt{font:italic 900 40px/1 'Be Vietnam Pro',sans-serif;color:#1d6b2a;transform:skewX(-6deg);letter-spacing:-1px;text-shadow:2px 2px 0 #cfe3a8;margin:0;position:relative;padding-bottom:6px}
+.mt::after{content:'';position:absolute;left:0;right:-14px;bottom:0;height:5px;border-radius:5px;background:linear-gradient(90deg,#1d6b2a,#7cc04a 70%,#fff0);transform:skewX(6deg) rotate(-1.5deg)}
+.ms{font-size:12px;color:var(--mu);padding-bottom:8px}
+.sb{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:0 12px;margin:0 0 10px;box-shadow:0 3px 10px #4a2c170f}
+.sb input{border:0;margin:0;padding:12px 0;background:none;outline:0}
+.chips{display:flex;gap:8px;overflow:auto;padding:2px 2px 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--bd);background:#fff;border-radius:22px;padding:9px 18px;font:700 14px 'Be Vietnam Pro',sans-serif;color:#3b3a2c;box-shadow:0 2px 6px #4a2c1710;touch-action:manipulation}
+.chip.on{background:var(--g);color:#fff;border-color:var(--g);box-shadow:0 3px 8px #14532d55}
+/* thẻ món */
+.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;perspective:none}
+.pc{background:#fff;border:1px solid #efe9cf;border-radius:22px;padding:0 0 12px;overflow:hidden;box-shadow:0 2px 3px #4a2c1710,0 12px 24px #4a2c1712;transition:transform .15s,box-shadow .15s;position:relative}
+.pc:hover{transform:translateY(-3px)}.pc:active{transform:scale(.97)}.pc[hidden]{display:none!important}
+.pi{position:relative;height:158px;background:radial-gradient(circle at 50% 38%,#fffce6,#faf2c6 55%,#f1e6a6);border-radius:0 0 30px 30px/0 0 22px 22px;display:grid;place-items:end center;padding:8px 8px 0}
+.pi .th.card{width:100%;height:100%;margin:0}.pi .th.card img,.pi .th.card canvas{object-fit:contain;border-radius:0;filter:drop-shadow(0 8px 8px #4a2c1744)}
+.pc .th.card img{animation:fl 4.6s ease-in-out infinite}.pc:nth-child(2n) .th.card img{animation-delay:-1.6s}.pc:nth-child(3n) .th.card img{animation-delay:-3s}
+@keyframes fl{50%{transform:translateY(-4px) rotate(1.4deg)}}
+.pc b{display:block;margin:10px 8px 0;font-size:17px;font-weight:800;color:#1b1b14;text-align:center}
+.pc small{display:block;margin:2px 8px 8px;font-size:12px;color:var(--mu);text-align:center}
+.pp{display:inline-block;padding:3px 18px;border-radius:14px;background:linear-gradient(#dcb85e,#a67c25);color:#fff;font:900 16px 'Be Vietnam Pro',sans-serif;font-style:normal;box-shadow:0 3px 0 #7f5d17}
+.pc{text-align:center}.pc em{display:block;margin-top:6px;font-size:11px;color:var(--red);font-style:normal;font-weight:700}
+.bd{position:absolute;top:8px;right:8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:linear-gradient(#d9b25a,#a8781d);color:#fff;font:800 13px/24px 'Be Vietnam Pro',sans-serif;text-align:center;box-shadow:0 2px 5px #0004}
+.ib{position:absolute;bottom:8px;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;font-size:15px;box-shadow:0 3px 8px #4a2c1744;touch-action:manipulation}
+.ie{left:8px;background:#fff;color:#4a2c17}.iz{right:8px;background:var(--g);color:#fff}
+/* nút giỏ nổi */
+#fab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:3px solid #fff3cf;background:radial-gradient(circle at 35% 28%,#ebc86e,#b0822a 60%,#7a5316);box-shadow:0 10px 20px #5a3a1e66,inset 0 2px 3px #fff9,inset 0 -5px 7px #0004;display:grid;place-items:center;z-index:8;cursor:pointer;touch-action:manipulation}
+#fab:active{transform:scale(.93)}
+.fb{position:absolute;top:-7px;right:-7px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#e11d2e;color:#fff;font:800 14px/22px 'Be Vietnam Pro',sans-serif;font-style:normal;text-align:center;border:2px solid #fff;box-shadow:0 2px 5px #0004}
+.ft{position:fixed;right:92px;bottom:calc(94px + env(safe-area-inset-bottom));background:var(--g);color:#fff;padding:8px 15px;border-radius:18px;font-weight:800;z-index:8;box-shadow:0 6px 14px #0003}
+@media(min-width:900px){#fab,.ft{display:none}}
+/* màu chung */
+.b.p{background:linear-gradient(#2fa040,#1b6e2b);border-color:#14572a;box-shadow:0 3px 0 #0f4a1c}
+.tabs .b.on{background:var(--g)}
+.k.big{background:linear-gradient(135deg,#14532d,#2c8a3a)}
+.tot{color:var(--g)}
+#cart{background:linear-gradient(180deg,#fffef6,#f4f8e6)}
+@media(max-width:899px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}.pi{height:150px}.mt{font-size:36px}}
+.th.zoom{width:230px;height:230px;margin:0 auto}.th.zoom img,.th.zoom canvas{object-fit:contain;border-radius:0}
