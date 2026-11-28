@@ -1,11 +1,11 @@
 # HANDOFF — SauCop Coffee (bàn giao cho phiên sau)
 
 ## 👉 PROMPT DÁN VÀO PHIÊN MỚI
-> Làm việc với repo GitHub **tp9sach-ops/saucop** (nhánh main, web tƒ©nh GitHub Pages, không build). Đọc `HANDOFF.md` trước, rồi tự đọc code liên quan (không hỏi lại tên file). Tôi muốn nhận file/commit hoàn chỉnh, làm luôn không hỏi lại, xong đẩy thẳng GitHub và **cuối phiên luôn gửi lại prompt bàn giao (.md)**. Ô nhập số phải có phân cách chấm/phẩy. Sau khi sửa JS/CSS nhớ tăng `?v=` trong `index.html`.
+> Làm việc với repo GitHub **tp9sach-ops/saucop** (nhánh main, web tĩnh GitHub Pages, không build). Đọc `HANDOFF.md` trước, rồi tự đọc code liên quan (không hỏi lại tên file). Tôi muốn nhận file/commit hoàn chỉnh, làm luôn không hỏi lại, xong đẩy thẳng GitHub và **cuối phiên luôn gửi lại prompt bàn giao (.md)**. Ô nhập số phải có phân cách chấm/phẩy. Sau khi sửa JS/CSS nhớ tăng `?v=` trong `index.html`.
 
 **Trạng thái cuối phiên 3:** đã xong và đã đẩy GitHub — Kho 5 bước (NL thô → Chế biến → Pha chế → Kiểm kho → Tổng tồn), bảng NL thô có SL bịch/chai/hộp/túi + tổng lượng + giá/đơn vị, Thống kê trong tab Báo cáo, bấm hình chỉ thêm giỏ / kính lúp mới mở, bill có hình + công thức. Đã test trình duyệt giả lập điện thoại (không lỗi JS); **chưa xem được ly 3D thật** vì máy test không tải được three.js → hãy mở bill trên máy thật để chắc hình ly hiện ra.
 
-**Repo:** tp9sach-ops/saucop (GitHub Pages, nhánh main). Web app tƒ©nh, không build. Mở: https://tp9sach-ops.github.io/saucop/
+**Repo:** tp9sach-ops/saucop (GitHub Pages, nhánh main). Web app tĩnh, không build. Mở: https://tp9sach-ops.github.io/saucop/
 
 ## Cấu trúc file (thứ tự nạp trong index.html)
 - `app.js` lõi: dữ liệu `S`, bán hàng, đơn, báo cáo, form chung, đồng bộ GAS.
