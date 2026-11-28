@@ -2,8 +2,10 @@
    Topping (hạt cà phê, dâu, việt quất, dưa lưới, chanh) đứng yên phía trước ly như ảnh menu, ly xoay phía sau.
    Ghi đè draw3() của cup3d.js. Nếu chưa có cups3d/cup.glb (hoặc món có màu tự chọn) thì vẫn dùng ly 3D cũ. */
 (function(){
-const BASE='cups3d/',V='?v=2';
+const BASE='cups3d/',V='?v=3';
 const KIND={'#2a140a':'coffeeden','#c99a62':'coffeesua','#a6d936':'traduadai','#e53935':'tradau','#7b2d8e':'traviet','#f2a024':'hongtrachanh'};
+/* hiệu chỉnh nhẹ cho khớp màu ảnh menu (nhân với màu texture) */
+const TINT={coffeeden:[.82,.78,.78],coffeesua:[1.2,1.15,.95],traduadai:[1.1,.93,1.1],tradau:[1,1,1],traviet:[1.2,1.05,.88],hongtrachanh:[1,1.02,1]};
 const ORIG=window.draw3;
 let S2,K2,G,mesh,ready=false,failed=false,gar={},tex={};
 
@@ -104,7 +106,8 @@ function build(gltf){
   const box=new T.Box3().setFromObject(mesh),c=new T.Vector3();box.getCenter(c);
   mesh.position.set(-c.x,-box.min.y,-c.z);
   mesh.traverse(o=>{if(o.isMesh){const m=o.material,mp=m.map;
-    o.material=new T.MeshStandardMaterial({map:mp,emissiveMap:mp,emissive:0xffffff,emissiveIntensity:.78,roughness:.38,metalness:0,envMapIntensity:.55});
+    /* texture đã bake sáng sẵn → vẽ phẳng (không cộng đèn) để đúng màu menu */
+    o.material=new T.MeshBasicMaterial({map:mp});
     mp.encoding=T.LinearEncoding;mp.flipY=false;mp.needsUpdate=true;o.frustumCulled=false;mesh.userData.mat=o.material}});
   G.add(mesh);
   const H=box.max.y-box.min.y,fit=H*1.36,dist=fit/2/Math.tan(15*Math.PI/180);
@@ -120,7 +123,8 @@ function tex_(k){
 }
 function draw(cv,k,a){
   const m=mesh.userData.mat,t=tex_(k);
-  if(m.map!==t){m.map=t;m.emissiveMap=t;m.needsUpdate=true}
+  if(m.map!==t){m.map=t;m.needsUpdate=true}
+  const c=TINT[k]||[1,1,1];m.color.setRGB(c[0],c[1],c[2]);
   Object.keys(gar).forEach(n=>gar[n].visible=n===k);
   G.rotation.y=a;_R.render(S2,K2);
   const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(_R.domElement,0,0,cv.width,cv.height);
