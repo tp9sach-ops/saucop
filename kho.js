@@ -292,6 +292,7 @@ window.bill=function(o,fresh){const k=S.orders.indexOf(o),g=sum(o.items,i=>i.cos
   ${o.disc?`<div class=li><span>Giảm giá</span><b>-${f(o.disc)}</b></div>`:''}<div class="row sp"><b>TỔNG</b><span class=tot>${f(o.total)}đ</span></div><p class=mu>${o.pay}</p><p style="text-align:center" class=mu>Cảm ơn quý khách!</p></div>
   <p class="mu np bhint">👆 Chạm vào món để xem hình & công thức pha chế</p>
   ${fresh?'':`<div class="card np" style="margin-top:10px"><div class="row sp"><span>Giá vốn</span><b>${f(g)}</b></div><div class="row sp"><span>Lãi gộp</span><b class=gr>${f(o.total-g)}</b></div></div>`}
+  ${o.done?`<p class="mu np" style="text-align:center">✅ Đã trả món lúc ${DT(o.done)}</p><div class="row np"><button class=b onclick="unserveOrder(${k})">↩ Hoàn tác (về Chờ trả)</button></div>`:`<div class="row np"><button class="b p kbig" onclick="serveOrder(${k})">✅ Trả món</button></div>`}
   <div class=row>${fresh?'':`<button class="b d" onclick="delOrder(${k})">Xóa đơn</button>`}<button class=b onclick=print()>In bill</button><button class="b p" onclick=cm()>Đóng</button></div>`)};
 window.billItem=function(k,j){const o=S.orders[k],i=o&&o.items[j];if(!i)return;const p=pOf(i)||{name:i.n},rc=i.rc&&i.rc.length?i.rc:(p.rc||[]).map(r=>[r.m,r.q,r.u]);
   modal(`<div class=bv><div class=bvs>SAUCOP</div>${big3(p)}<h2>${E(i.n)}</h2><div class=bvp>${f(i.price)}đ${i.q>1?' × '+i.q:''}</div></div>
@@ -357,6 +358,20 @@ function vStats(){const c=calc(),M={},WM={},EM={};
   ${Ex.length?`<div class=rtw><table class=rtb><tbody>${Ex.map(([n,v])=>`<tr><td><b>${E(n)}</b>${bar(v,Ex[0][1]||1,'#6b6a55')}</td><td class=r><b>${f(v)}đ</b></td></tr>`).join('')}</tbody></table></div>`:'<p class=mu>Chưa có chi phí phát sinh trong kỳ này.</p>'}
   <div class=kact style="margin-top:10px"><button class=b onclick="setKs('sum')">📦 Xem tổng tồn kho</button></div>`}
 const rep0=V.rep;V.rep=function(){return rep0()+vStats()};
+
+/* ================= TAB ĐƠN: xếp theo thời gian tạo (cũ trên, mới dưới) · Chờ trả / Đã trả ================= */
+let os='wait';
+window.setOs=k=>{os=k;go()};
+window.serveOrder=k=>{const o=S.orders[k];if(!o)return;o.done=Date.now();save();cm();os='wait';go()};
+window.unserveOrder=k=>{const o=S.orders[k];if(!o)return;delete o.done;save();cm();go()};
+V.ord=function(){fix();const all=S.orders.slice().sort((a,b)=>a.t-b.t),W=all.filter(o=>!o.done),R=all.filter(o=>o.done),L=os=='done'?R:W;
+  let d='',h='';
+  L.forEach((o,n)=>{const day=D(o.t);if(day!=d){d=day;const dl=L.filter(x=>D(x.t)==day);h+=`<div class="row sp" style="margin-top:14px"><b>${day}</b><span class=mu>${dl.length} đơn · ${f(sum(dl,x=>x.total))}đ</span></div>`}
+    const k=S.orders.indexOf(o);
+    h+=`<div class="card ordc"><div class="row sp ordt" onclick="bill(S.orders[${k}])"><span><b>#${k+1}</b> · ${T(o.t)}${o.done?' · <small class=mu>trả '+T(o.done)+'</small>':''}<br><small class=mu>${E(o.items.map(i=>i.n+' x'+i.q).join(', ')).slice(0,70)}</small></span><b>${f(o.total)}</b></div>
+    <div class=row style="margin-top:8px">${o.done?`<button class=b onclick="unserveOrder(${k})">↩ Hoàn tác</button>`:`<button class="b p" onclick="serveOrder(${k})">✅ Trả món</button>`}<button class=b onclick="bill(S.orders[${k}])">🧾 Xem bill</button></div></div>`});
+  return `<div class=tabs><button class="b s ${os=='wait'?'on':''}" onclick="setOs('wait')">⏳ Chờ trả (${W.length})</button><button class="b s ${os=='done'?'on':''}" onclick="setOs('done')">✅ Đã trả (${R.length})</button></div>`+
+    (h||`<p class=mu>${os=='done'?'Chưa có đơn nào đã trả.':'Không có đơn nào đang chờ trả.'}</p>`)};
 
 go();
 })();

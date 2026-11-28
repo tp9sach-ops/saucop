@@ -133,3 +133,6 @@ b.stp{display:block}
 }
 @media print{.kst,nav,header,.kact,.svh button,.tabs,#bar{display:none!important}.rtw,.svc,.svhero{box-shadow:none}}
 .svc.tot b.red{color:#c0392b}
+/* ---- tab Đơn: chờ trả / đã trả ---- */
+.ordc{padding:12px}.ordt{cursor:pointer;align-items:flex-start;gap:10px}.ordt small{line-height:1.4}
+.ordc .row .b{flex:1}
