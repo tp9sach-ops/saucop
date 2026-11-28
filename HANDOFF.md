@@ -1,6 +1,11 @@
 # HANDOFF — SauCop Coffee (bàn giao cho phiên sau)
 
-**Repo:** tp9sach-ops/saucop (GitHub Pages, nhánh main). Web app tĩnh, không build. Mở: https://tp9sach-ops.github.io/saucop/
+## 👉 PROMPT DÁN VÀO PHIÊN MỚI
+> Làm việc với repo GitHub **tp9sach-ops/saucop** (nhánh main, web tƒ©nh GitHub Pages, không build). Đọc `HANDOFF.md` trước, rồi tự đọc code liên quan (không hỏi lại tên file). Tôi muốn nhận file/commit hoàn chỉnh, làm luôn không hỏi lại, xong đẩy thẳng GitHub và **cuối phiên luôn gửi lại prompt bàn giao (.md)**. Ô nhập số phải có phân cách chấm/phẩy. Sau khi sửa JS/CSS nhớ tăng `?v=` trong `index.html`.
+
+**Trạng thái cuối phiên 3:** đã xong và đã đẩy GitHub — Kho 5 bước (NL thô → Chế biến → Pha chế → Kiểm kho → Tổng tồn), bảng NL thô có SL bịch/chai/hộp/túi + tổng lượng + giá/đơn vị, Thống kê trong tab Báo cáo, bấm hình chỉ thêm giỏ / kính lúp mới mở, bill có hình + công thức. Đã test trình duyệt giả lập điện thoại (không lỗi JS); **chưa xem được ly 3D thật** vì máy test không tải được three.js → hãy mở bill trên máy thật để chắc hình ly hiện ra.
+
+**Repo:** tp9sach-ops/saucop (GitHub Pages, nhánh main). Web app tƒ©nh, không build. Mở: https://tp9sach-ops.github.io/saucop/
 
 ## Cấu trúc file (thứ tự nạp trong index.html)
 - `app.js` lõi: dữ liệu `S`, bán hàng, đơn, báo cáo, form chung, đồng bộ GAS.
@@ -27,6 +32,12 @@
 - **Tab Món**: giá cost, lãi, biên; "Dự kiến theo NL chế biến" = min(tồn NL trực tiếp / định lượng); "Dự kiến theo NL thô" = quy NL chế biến về NL thô theo công thức (q/y × rc) rồi min(tồn thô / nhu cầu).
 - **Ô số**: `kho.js` tự đổi mọi `input[type=number]` thành ô text có phân cách (1.234.567,5). Thuộc tính `.value` của ô được ghi đè để code cũ vẫn đọc số thô ("1234567.5") → `+el.value` vẫn đúng. Gõ "." = dấu thập phân.
 - **Bill**: mỗi dòng món có hình ly 3D; chạm → popup hình to (ly xoay), tên, công thức pha chế 1 ly (+ tổng cho n ly), cost/lãi.
+
+## Cập nhật phiên 3 (Kho nâng cao + Tổng tồn + Thống kê)
+- **NL thô có quy cách đóng gói**: `mat.pk` (bịch/chai/hộp/túi/gói/lon/thùng/hũ) + `mat.ps` (1 pk chứa bao nhiêu theo đơn vị gốc; `reUnit` tự quy đổi `ps`). Bảng NL thô (`matTable` trong kho.js, dùng chung cho bước ① và trang Tổng tồn) có cột: **SL** (số bịch/chai… hoặc đơn vị gốc) · **Tổng lượng** (g/kg/ml/lít kèm quy đổi) · **Giá / đơn vị** (đ/pk, đ/g, đ/kg…) · **Giá vốn tồn** (+ thanh tỉ lệ). Mobile (≤600px) tự chuyển thành thẻ xếp dọc (dùng `data-l`).
+- **Bước ⑤ Tổng tồn** (`vSum`, tab Kho, nút thứ 5): biểu đồ vòng giá vốn NL thô vs chế biến, thẻ tổng (giá vốn thô / chế biến / tổng, hao hụt theo kỳ day/7/month/all, SP dự kiến theo NL chế biến & NL thô, số mặt hàng sắp hết, doanh thu dự kiến), bảng NL thô, bảng NL chế biến, bảng SP dự kiến theo món, bảng hao hụt theo NL (tách từ kiểm kho / hao hụt lẻ). Nút 🖨 In.
+- **Thống kê** (`vStats`, nối vào cuối `V.rep` = tab Báo cáo, theo bộ lọc `rg`): lợi nhuận ròng, lãi gộp, giá vốn bán, chi phí hao hụt, chi phí phát sinh, số ly; **danh mục bán chạy** top 10 (ly, doanh thu, giá vốn, lãi); hao hụt theo NL; chi phí phát sinh theo khoản.
+- Không đổi cấu trúc dữ liệu cũ (chỉ thêm `pk`, `ps` tùy chọn) → không cần sửa GAS. `?v=` hiện: kho.js=2, kho.css=4.
 
 ## Đồng bộ GAS
 Tạo Google Sheet → Extensions > Apps Script → dán `gas/Code.gs` → Deploy > Web app (Execute as Me, Anyone) → copy link `/exec` → trong app bấm ☁ trên header, dán link. Tăng `rev` mỗi lần lưu; lệch `rev` thì tải bản server. Tự kéo mỗi 20 giây và khi quay lại tab (bỏ qua khi đang mở popup).
