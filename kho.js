@@ -6,6 +6,7 @@
      ③ Công thức pha chế : chọn món (menu bán) → thêm NL chế biến hoặc NL thô + số lượng → tự tính cost/ly, lãi.
      ④ Kiểm kho          : nhập tồn thực tế NL thô + NL chế biến → hao hụt, chi phí hao hụt, % (so với lượng dùng theo bán),
                            lưu lịch sử ngày/giờ; tồn kho cập nhật theo thực tế, hao hụt vào báo cáo.
+   ⑤ Tổng tồn: giá vốn NL thô/chế biến, hao hụt, SP dự kiến. Thống kê (cuối tab Báo cáo): bán chạy, lợi nhuận, giá vốn, hao hụt, chi phí phát sinh.
    Tab Món: giá cost, lãi, số ly dự kiến theo NL chế biến và theo NL thô.
    Mọi ô số trong app: tự phân cách nghìn bằng dấu chấm, thập phân bằng dấu phẩy (gõ "." cũng thành ",").
    Bill: mỗi món có hình ly 3D, chạm để xem hình + tên + công thức pha chế.
@@ -33,7 +34,7 @@ const per=m=>{const u=nu(m.unit);let s=fc(m.cost)+'đ/'+ul(m.unit);if(u=='g')s+=
 /* đổi đơn vị gốc của 1 NL: quy đổi tồn, giá cost, tối thiểu và mọi công thức/đơn/lịch sử đang tham chiếu */
 function reUnit(m,U){const o=m.unit,A=UN[nu(o)],B=UN[nu(U)];
   if(A&&B&&A[0]==B[0]&&nu(o)!=nu(U)){const k=B[1]/A[1];/* 1 U = k o */
-    m.stock/=k;m.cost*=k;m.min/=k;
+    m.stock/=k;m.cost*=k;m.min/=k;if(m.ps)m.ps/=k;
     [...S.prods,...S.mats].forEach(x=>(x.rc||[]).forEach(r=>{if(r.m==m.id)r.q/=k}));
     S.orders.forEach(o=>o.items.forEach(i=>(i.rc||[]).forEach(r=>{if(r[0]==m.id)r[1]/=k})));
     S.buys.forEach(b=>{if(b.m==m.id)b.q/=k});S.waste.forEach(w=>{if(w.m==m.id)w.q/=k});
@@ -91,33 +92,50 @@ function rowsUI(box,R,src,upd){
 /* ================= TAB KHO: 4 BƯỚC ================= */
 let ks='raw';
 window.setKs=k=>{ks=k;tab='stk';open=false;go()};
-const STEPS=[['raw','1','NL thô','🌿'],['prep','2','Chế biến','🧪'],['mix','3','Pha chế','🍹'],['chk','4','Kiểm kho','📋']];
+const STEPS=[['raw','1','NL thô','🌿'],['prep','2','Chế biến','🧪'],['mix','3','Pha chế','🍹'],['chk','4','Kiểm kho','📋'],['sum','5','Tổng tồn','📦']];
 V.stk=function(){fix();refreshPrep();
-  return `<div class=kst>${STEPS.map(s=>`<button class="${ks==s[0]?'on':''}" onclick="setKs('${s[0]}')"><em>${s[1]}</em><span>${s[3]}</span>${s[2]}</button>`).join('')}</div>`+({raw:vRaw,prep:vPrep,mix:vMix,chk:vChk}[ks]||vRaw)()};
+  return `<div class=kst>${STEPS.map(s=>`<button class="${ks==s[0]?'on':''}" onclick="setKs('${s[0]}')"><em>${s[1]}</em><span>${s[3]}</span>${s[2]}</button>`).join('')}</div>`+({raw:vRaw,prep:vPrep,mix:vMix,chk:vChk,sum:vSum}[ks]||vRaw)()};
 const nxt=(k,t)=>`<button class="b knx" onclick="setKs('${k}')">${t} ›</button>`;
 
-/* ----- ① NL THÔ ----- */
+/* ----- ① NL THÔ: bảng SL (bịch/chai/hộp/túi…), tổng lượng (g/kg/ml/lít), giá / đơn vị ----- */
+const PK=['bịch','chai','hộp','túi','gói','lon','thùng','hũ'];
+const hasPk=m=>!!(m.pk&&m.ps>0);
+const slTxt=m=>hasPk(m)?`<b>${fq(m.stock/m.ps,2)}</b> ${E(m.pk)}<small>1 ${E(m.pk)} = ${fq(m.ps)} ${E(ul(m.unit))}</small>`:`<b>${fq(m.stock)}</b> ${E(ul(m.unit))}`;
+const totTxt=m=>{const u=nu(m.unit),s=m.stock;
+  if(u=='g')return `<b>${fq(s)}</b> g`+(Math.abs(s)>=1000?`<small>≈ ${fq(s/1000,2)} kg</small>`:'');
+  if(u=='ml')return `<b>${fq(s)}</b> ml`+(Math.abs(s)>=1000?`<small>≈ ${fq(s/1000,2)} lít</small>`:'');
+  if(u=='kg')return `<b>${fq(s,3)}</b> kg<small>= ${fq(s*1000)} g</small>`;
+  if(u=='l')return `<b>${fq(s,3)}</b> lít<small>= ${fq(s*1000)} ml</small>`;
+  return `<b>${fq(s)}</b> ${E(ul(m.unit))}`};
+const priceTxt=m=>{const u=nu(m.unit);let a=hasPk(m)?`<b>${f(m.cost*m.ps)}đ</b>/${E(m.pk)}<small>${fc(m.cost)}đ/${E(ul(m.unit))}</small>`:`<b>${fc(m.cost)}đ</b>/${E(ul(m.unit))}`;
+  if(u=='g'||u=='ml')a+=`<small>${f(m.cost*1000)}đ/${u=='g'?'kg':'lít'}</small>`;return a};
+const val=m=>Math.max(0,m.stock)*m.cost;
+const matTable=(L,kind)=>{const tv=sum(L,val)||1,P=kind=='prep';
+  return `<div class=rtw><table class=rtb><thead><tr><th>${P?'NL chế biến':'Nguyên liệu thô'}</th><th class=r>${P?'Số mẻ':'SL'}</th><th class=r>Tổng lượng</th><th class=r>Giá / đơn vị</th><th class=r>Giá vốn tồn</th></tr></thead><tbody>${L.map(m=>`<tr class="t ${m.stock<=m.min?'low':''}" onclick="matDet('${m.id}')"><td><div class=rtn><span class=kci>${m.img?`<img src="${m.img}">`:(P?'🧪':'🌿')}</span><span><b>${E(m.name)}</b>${m.stock<=m.min?'<em class=lowb>Sắp hết</em>':''}</span></div></td><td class=r data-l="${P?'Số mẻ':'SL'}">${P?`<b>${fq(m.stock/(m.y||1),2)}</b> mẻ<small>1 mẻ = ${fq(m.y)} ${E(ul(m.unit))}</small>`:slTxt(m)}</td><td class=r data-l="Tổng lượng">${totTxt(m)}</td><td class=r data-l="Giá / đơn vị">${priceTxt(m)}</td><td class=r data-l="Giá vốn tồn"><b>${f(val(m))}đ</b><span class=sb2><i style="width:${Math.max(2,val(m)/tv*100)}%"></i></span></td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng (${L.length} mặt hàng)</td><td></td><td></td><td></td><td class=r><b>${f(sum(L,val))}đ</b></td></tr></tfoot></table></div>`};
 function vRaw(){const L=S.mats.filter(m=>m.kind!='prep');
   return `<div class=kact><button class="b p" onclick="rawF()">+ Nguyên liệu thô</button><button class=b onclick="buyF()">📥 Nhập hàng</button></div>
-  <div class=klist>${L.map(m=>`<div class=kc onclick="matDet('${m.id}')"><div class=kci>${m.img?`<img src="${m.img}">`:'🌿'}</div><div class=kcb><b>${E(m.name)}</b><small>${per(m)}</small></div><div class="kcs ${m.stock<=m.min?'red':''}">${fq(m.stock)}<small>${E(ul(m.unit))}</small></div></div>`).join('')||'<div class=kempty>Chưa có nguyên liệu thô.<br>Bấm <b>+ Nguyên liệu thô</b> để thêm (VD: đường, sữa đặc, trà đen, dâu tây…).</div>'}</div>
-  ${L.length?`<p class=mu>Tổng giá trị tồn NL thô: <b>${f(sum(L,m=>Math.max(0,m.stock)*m.cost))}đ</b> · Số đỏ = dưới mức cảnh báo</p>`:''}${nxt('prep','Bước 2: Công thức chế biến')}`}
+  ${L.length?matTable(L,'raw')+'<p class=mu>Chạm từng dòng để nhập hàng / sửa / xem lịch sử · <span class=red>Đỏ</span> = dưới mức cảnh báo</p>':'<div class=kempty>Chưa có nguyên liệu thô.<br>Bấm <b>+ Nguyên liệu thô</b> để thêm (VD: đường, sữa đặc, trà đen, dâu tây…).</div>'}${nxt('prep','Bước 2: Công thức chế biến')}`}
 window.rawF=function(id){fix();const m=id?mat(id):null,UL=['g','kg','ml','l','cái','gói','chai','hộp'];let U=m?nu(m.unit):'g';if(!UL.includes(U))UL.push(U);
   const bq=u=>u=='g'||u=='ml'?1000:1,q0=bq(U);
   modal(`<h3>🌿 ${m?'Sửa':'Thêm'} nguyên liệu thô</h3>
   <label>Tên nguyên liệu<input id=rn value="${E(m?m.name:'')}" placeholder="VD: Đường, Sữa đặc, Trà đen…"></label>
   <label>Đơn vị tính</label><div class="us wide" id=ru>${UL.map(u=>`<button type=button data-u="${E(u)}" class="${u==U?'on':''}">${E(ul(u))}</button>`).join('')}</div>
+  <div class=stp><b>📦</b>Quy cách đóng gói (tùy chọn)</div><div class="us wide" id=rpk><button type=button data-p="" class="${m&&hasPk(m)?'':'on'}">Không</button>${PK.map(x=>`<button type=button data-p="${x}" class="${m&&hasPk(m)&&m.pk==x?'on':''}">${x}</button>`).join('')}</div>
+  <div class=pkb id=rpb style="${m&&hasPk(m)?'':'display:none'}"><label><span id=rpn>1 ${E(m&&m.pk||'')}</span> chứa<div class=rq><input id=rps type=number value="${m&&m.ps?+(+m.ps).toFixed(4):''}" placeholder="VD: 1.000"><span class=ru2>${E(ul(U))}</span></div></label></div>
   <div class=stp><b>₫</b>Giá mua</div>
   <div class=pr2><label>Giá mua (đ)<input id=rp type=number inputmode=numeric value="${m?Math.round(m.cost*q0):''}" placeholder="VD: 25.000"></label><label>Cho số lượng<div class=rq><input id=rq type=number value="${q0}"><span class=ru2>${E(ul(U))}</span></div></label></div>
   <div class="card ksum" id=rs></div>
   <div class=pr2><label>Tồn hiện có<div class=rq><input id=rk type=number value="${m?+(+m.stock).toFixed(4):0}"><span class=ru2>${E(ul(U))}</span></div></label><label>Cảnh báo khi tồn ≤<div class=rq><input id=rm type=number value="${m?+(+m.min).toFixed(4):0}"><span class=ru2>${E(ul(U))}</span></div></label></div>
   <div class=row>${m?'<button class="b d" id=rdel>Xóa</button>':''}<button class=b onclick=cm()>Hủy</button><button class="b p" id=rsv>💾 Lưu</button></div>`);
   const md=M(),g=s=>md.querySelector(s);
-  const upd=()=>{const p=+g('#rp').value||0,q=+g('#rq').value||0,c=q?p/q:0;let h=ln('Giá cost / '+ul(U),fc(c)+'đ','gr');if(U=='g')h+=ln('Giá cost / kg',f(c*1000)+'đ');if(U=='ml')h+=ln('Giá cost / lít',f(c*1000)+'đ');if(U=='kg')h+=ln('Giá cost / g',fc(c/1000)+'đ');if(U=='l')h+=ln('Giá cost / ml',fc(c/1000)+'đ');g('#rs').innerHTML=h};
-  g('#ru').onclick=e=>{const u=e.target.dataset.u;if(!u||u==U)return;['#rq','#rk','#rm'].forEach(s=>{const el=g(s),v=+el.value||0;el.value=+cv(v,U,u).toFixed(4)});U=u;
+  const upd=()=>{const p=+g('#rp').value||0,q=+g('#rq').value||0,c=q?p/q:0;let h=ln('Giá cost / '+ul(U),fc(c)+'đ','gr');if(U=='g')h+=ln('Giá cost / kg',f(c*1000)+'đ');if(U=='ml')h+=ln('Giá cost / lít',f(c*1000)+'đ');if(U=='kg')h+=ln('Giá cost / g',fc(c/1000)+'đ');if(U=='l')h+=ln('Giá cost / ml',fc(c/1000)+'đ');const ps=+g('#rps').value||0;if(PKS&&ps>0){h+=ln('Giá / '+PKS,f(c*ps)+'đ')+ln('Tồn hiện có',fq((+g('#rk').value||0)/ps,2)+' '+PKS)}g('#rs').innerHTML=h};
+  g('#ru').onclick=e=>{const u=e.target.dataset.u;if(!u||u==U)return;['#rq','#rk','#rm','#rps'].forEach(s=>{const el=g(s),v=+el.value||0;el.value=+cv(v,U,u).toFixed(4)});U=u;
     md.querySelectorAll('#ru button').forEach(b=>b.classList.toggle('on',b.dataset.u==u));md.querySelectorAll('.ru2').forEach(s=>s.textContent=ul(u));upd()};
+  let PKS=m&&hasPk(m)?m.pk:'';
+  g('#rpk').onclick=e=>{const p=e.target.dataset.p;if(p==null)return;PKS=p;md.querySelectorAll('#rpk button').forEach(b=>b.classList.toggle('on',b.dataset.p==p));g('#rpb').style.display=p?'':'none';g('#rpn').textContent='1 '+p;if(p&&!(+g('#rps').value))g('#rps').value=bq(U)>1?1000:1;upd()};
   md.addEventListener('input',upd);
   g('#rsv').onclick=()=>{const n=g('#rn').value.trim();if(!n)return alert('Nhập tên nguyên liệu');const q=+g('#rq').value||0,p=+g('#rp').value||0,c=q>0?p/q:0;
-    const v={name:n,stock:+g('#rk').value||0,cost:c,min:+g('#rm').value||0};
+    const ps=+g('#rps').value||0,v={name:n,stock:+g('#rk').value||0,cost:c,min:+g('#rm').value||0,pk:PKS&&ps>0?PKS:'',ps:PKS&&ps>0?ps:0};
     if(m){if(nu(m.unit)!=U)reUnit(m,U);Object.assign(m,v)}else S.mats.push({id:uid(),kind:'raw',unit:U,y:1,rc:[],img:'',...v});
     refreshPrep();save();cm();go()};
   if(m)g('#rdel').onclick=()=>delMat(id);upd()};
@@ -221,7 +239,7 @@ function vChk(){const a=lastCk(),od=S.orders.filter(o=>o.t>=a),cups=sum(od,o=>su
   <div class=k><small>Hao hụt lần gần nhất</small><b class="${last&&last.loss>0?'red':'gr'}">${last?f(last.loss)+'đ':'—'}</b><small>${last?fq(last.pct,1)+'%':''}</small></div></div>
   <button class="b p kbig" onclick="ckStart()">📋 Bắt đầu kiểm kho</button>
   <div class=kact><button class=b onclick="wasteF()">🗑 Ghi hao hụt lẻ (đổ, hỏng…)</button></div>
-  <h3 class=kh>Lịch sử kiểm kho</h3><div class=card>${L.length?`<table><tr><th>Ngày giờ kiểm</th><th class=r>Mặt hàng</th><th class=r>Hao hụt</th><th class=r>%</th></tr>${L.map(c=>`<tr class=t onclick="ckDet('${c.id}')"><td>${DT(c.t)}</td><td class=r>${c.rows.length}</td><td class="r ${c.loss>0?'red':'gr'}">${f(c.loss)}đ</td><td class=r>${fq(c.pct,1)}%</td></tr>`).join('')}</table>`:'<p class=mu>Chưa có lần kiểm nào.</p>'}</div>`}
+  <h3 class=kh>Lịch sử kiểm kho</h3><div class=card>${L.length?`<table><tr><th>Ngày giờ kiểm</th><th class=r>Mặt hàng</th><th class=r>Hao hụt</th><th class=r>%</th></tr>${L.map(c=>`<tr class=t onclick="ckDet('${c.id}')"><td>${DT(c.t)}</td><td class=r>${c.rows.length}</td><td class="r ${c.loss>0?'red':'gr'}">${f(c.loss)}đ</td><td class=r>${fq(c.pct,1)}%</td></tr>`).join('')}</table>`:'<p class=mu>Chưa có lần kiểm nào.</p>'}</div>${nxt('sum','Bước 5: Tổng tồn kho')}`}
 window.ckStart=function(){fix();if(!S.mats.length)return alert('Chưa có nguyên liệu');
   const a=lastCk(),U=usedSince(a),od=S.orders.filter(o=>o.t>=a),cups=sum(od,o=>sum(o.items,i=>i.q));
   const row=m=>`<div class=ckr data-id="${m.id}"><div class=ckn><b>${E(m.name)}</b><small>Hệ thống: <b>${fq(m.stock)}</b> ${E(ul(m.unit))} · Đã dùng (bán + chế biến): ${fq(U[m.id]||0)} ${E(ul(m.unit))}</small></div><div class=cki><input type=number data-id="${m.id}" placeholder="Tồn thực tế"><span>${E(ul(m.unit))}</span><button type=button class="b s" data-eq="${m.id}">= Khớp</button></div><div class=ckd></div></div>`;
@@ -281,6 +299,64 @@ window.billItem=function(k,j){const o=S.orders[k],i=o&&o.items[j];if(!i)return;c
   ${i.q>1&&rc.length?`<b class=stp>Tổng dùng cho ${i.q} ly</b>${rcTable(rc,i.q,false)}`:''}
   ${ln('Giá cost / ly',f(i.cost)+'đ')}${ln('Lãi / ly',f(i.price-i.cost)+'đ',i.price-i.cost<0?'red':'gr')}
   <div class=row><button class="b p" onclick=cm()>Đóng</button></div>`)};
+
+/* ================= TỔNG TỒN KHO: giá vốn NL thô, NL chế biến, hao hụt, số SP dự kiến ================= */
+let sp='month';window.setSp=k=>{sp=k;go()};
+const SPL={day:'Hôm nay','7':'7 ngày',month:'Tháng này',all:'Tất cả'};
+const spSince=()=>{const d=new Date();d.setHours(0,0,0,0);if(sp=='7')d.setDate(d.getDate()-6);if(sp=='month')d.setDate(1);return sp=='all'?0:d.getTime()};
+function invData(){const R=S.mats.filter(m=>m.kind!='prep'),P=S.mats.filter(m=>m.kind=='prep'),rv=sum(R,val),pv=sum(P,val),a=spSince(),W=S.waste.filter(w=>w.t>=a);
+  const ex=S.prods.map(p=>{const c=cost(p),A=p.rc.length?canP(p):null,B=p.rc.length?canR(p):null;return{p,c,a:A?A.n:0,b:B?B.n:0,has:p.rc.length>0}});
+  return{R,P,rv,pv,tv:rv+pv,W,wv:sum(W,w=>w.c),ex,ea:sum(ex,x=>x.a),eb:sum(ex,x=>x.b),er:sum(ex,x=>x.a*x.p.price),ec:sum(ex,x=>x.a*x.c),low:S.mats.filter(m=>m.stock<=m.min).length}}
+const donut=parts=>{const t=sum(parts,x=>x.v);let acc=0;const seg=t>0?parts.map(x=>{const s=acc/t*360,e=(acc+=x.v)/t*360;return `${x.c} ${s}deg ${Math.max(s,e-1)}deg,#fff ${Math.max(s,e-1)}deg ${e}deg`}).join(','):'#ece8d2 0 360deg';
+  return `<div class=dn style="background:conic-gradient(${seg})"><div><small>Tổng giá vốn</small><b>${f(t)}đ</b></div></div><div class=dnl>${parts.map(x=>`<div><i style="background:${x.c}"></i><span>${x.l}</span><b>${f(x.v)}đ</b><small>${t?fq(x.v/t*100,1):0}%</small></div>`).join('')}</div>`};
+const spTabs=()=>`<div class=tabs>${Object.keys(SPL).map(k=>`<button class="b s ${sp==k?'on':''}" onclick="setSp('${k}')">${SPL[k]}</button>`).join('')}</div>`;
+function vSum(){const d=invData(),WM={};d.W.forEach(w=>{const x=WM[w.m]=WM[w.m]||{q:0,c:0,n:0,ck:0};x.q+=w.q;x.c+=w.c;x.n++;if(w.why=='Kiểm kho')x.ck+=w.c});
+  const WL=Object.entries(WM).sort((a,b)=>b[1].c-a[1].c),wck=sum(d.W.filter(w=>w.why=='Kiểm kho'),w=>w.c),wmx=WL.length?WL[0][1].c||1:1;
+  return `<div class=svh><div><h2>📦 Tổng tồn kho</h2><small class=mu>Cập nhật ${DT(Date.now())}</small></div><button class="b s" onclick="print()">🖨 In</button></div>
+  <div class=svhero>${donut([{l:'🌿 Nguyên liệu thô',v:d.rv,c:'#1d7a2a'},{l:'🧪 Nguyên liệu chế biến',v:d.pv,c:'#c99a2e'}])}</div>
+  <div class=svk>
+    <div class=svc><small>🌿 Giá vốn NL thô</small><b>${f(d.rv)}đ</b><span>${d.R.length} mặt hàng</span></div>
+    <div class=svc><small>🧪 Giá vốn NL chế biến</small><b>${f(d.pv)}đ</b><span>${d.P.length} mặt hàng</span></div>
+    <div class="svc tot"><small>💰 Tổng giá vốn tồn kho</small><b>${f(d.tv)}đ</b><span>thô + chế biến</span></div>
+    <div class="svc ${d.wv>0?'bad':''}"><small>🗑 Hao hụt · ${SPL[sp]}</small><b>${f(d.wv)}đ</b><span>${d.W.length} lần ghi</span></div>
+    <div class=svc><small>🍹 SP dự kiến (NL chế biến)</small><b>${f(d.ea)} ly</b><span>pha được ngay</span></div>
+    <div class=svc><small>🍹 SP dự kiến (NL thô)</small><b>${f(d.eb)} ly</b><span>nếu chế biến hết NL thô</span></div>
+    <div class="svc ${d.low?'bad':''}"><small>⚠ Sắp hết</small><b>${d.low}</b><span>mặt hàng dưới mức cảnh báo</span></div>
+    <div class=svc><small>💵 Doanh thu dự kiến</small><b>${f(d.er)}đ</b><span>lãi ≈ ${f(d.er-d.ec)}đ</span></div>
+  </div>
+  <div class=svs><h3>🌿 Nguyên liệu thô</h3><span>${f(d.rv)}đ</span></div>${d.R.length?matTable(d.R,'raw'):'<p class=mu>Chưa có nguyên liệu thô.</p>'}
+  <div class=svs><h3>🧪 Nguyên liệu chế biến</h3><span>${f(d.pv)}đ</span></div>${d.P.length?matTable(d.P,'prep'):'<p class=mu>Chưa có nguyên liệu chế biến.</p>'}
+  <div class=svs><h3>🍹 Số sản phẩm dự kiến</h3><span>${f(d.ea)} / ${f(d.eb)} ly</span></div>
+  <div class=rtw><table class=rtb><thead><tr><th>Món</th><th class=r>Giá cost</th><th class=r>Theo NL chế biến</th><th class=r>Theo NL thô</th><th class=r>Giá vốn dự kiến</th></tr></thead><tbody>${d.ex.map(x=>`<tr class=t onclick="prodDet('${x.p.id}')"><td><b>${E(x.p.name)}</b></td>${x.has?`<td class=r data-l="Giá cost"><b>${f(x.c)}đ</b></td><td class=r data-l="Theo NL chế biến"><b>${f(x.a)}</b> ly</td><td class=r data-l="Theo NL thô"><b>${f(x.b)}</b> ly</td><td class=r data-l="Giá vốn dự kiến"><b>${f(x.a*x.c)}đ</b></td>`:`<td class="r red" colspan=4>Chưa có công thức pha chế</td>`}</tr>`).join('')}</tbody><tfoot><tr><td>Tổng</td><td></td><td class=r><b>${f(d.ea)}</b> ly</td><td class=r><b>${f(d.eb)}</b> ly</td><td class=r><b>${f(d.ec)}đ</b></td></tr></tfoot></table></div>
+  <p class=mu>Mỗi món tính riêng từ tồn hiện có; các món dùng chung nguyên liệu nên không cộng dồn được hết cùng lúc.</p>
+  <div class=svs><h3>🗑 Hao hụt</h3><span>${f(d.wv)}đ</span></div>${spTabs()}
+  ${WL.length?`<div class=rtw><table class=rtb><thead><tr><th>Nguyên liệu</th><th class=r>Số lần</th><th class=r>Số lượng hao</th><th class=r>Chi phí hao hụt</th></tr></thead><tbody>${WL.map(([id,x])=>{const m=mat(id);return `<tr><td><b>${E(m?m.name:'(đã xóa)')}</b></td><td class=r data-l="Số lần">${x.n}</td><td class=r data-l="Số lượng hao"><b>${m?fq(x.q):''}</b> ${m?E(ul(m.unit)):''}</td><td class=r data-l="Chi phí"><b class=red>${f(x.c)}đ</b><span class=sb2 style="--c:#c0392b"><i style="width:${Math.max(2,x.c/wmx*100)}%"></i></span></td></tr>`}).join('')}</tbody><tfoot><tr><td>Tổng</td><td class=r>${d.W.length}</td><td></td><td class=r><b>${f(d.wv)}đ</b></td></tr></tfoot></table></div><p class=mu>Trong đó từ kiểm kho: <b>${f(wck)}đ</b> · hao hụt lẻ (đổ, hỏng…): <b>${f(d.wv-wck)}đ</b></p>`:'<p class=mu>Chưa có hao hụt trong kỳ này.</p>'}
+  ${nxt('raw','Về bước 1: NL thô')}`}
+
+/* ================= THỐNG KÊ (trong tab Báo cáo): bán chạy, hao hụt, lợi nhuận, giá vốn, chi phí phát sinh ================= */
+function vStats(){const c=calc(),M={},WM={},EM={};
+  c.o.forEach(o=>o.items.forEach(i=>{const x=M[i.n]=M[i.n]||{n:i.n,q:0,r:0,c:0,id:i.id};x.q+=i.q;x.r+=i.q*i.price;x.c+=i.q*i.cost}));
+  c.w.forEach(w=>{const k=w.m;WM[k]=(WM[k]||0)+w.c});c.e.forEach(e=>{EM[e.name]=(EM[e.name]||0)+e.amt});
+  const T=Object.values(M).sort((a,b)=>b.q-a.q),tq=sum(T,x=>x.q),mq=T.length?T[0].q:1,
+    W=Object.entries(WM).sort((a,b)=>b[1]-a[1]),Ex=Object.entries(EM).sort((a,b)=>b[1]-a[1]),
+    pct=(a,b)=>b?fq(a/b*100,1)+'%':'0%',bar=(v,m,col)=>`<span class=sb2${col?` style="--c:${col}"`:''}><i style="width:${m?Math.max(2,v/m*100):0}%"></i></span>`;
+  return `<div class=svs style="margin-top:18px"><h3>📈 Thống kê</h3><span>${({day:'Hôm nay','7':'7 ngày',month:'Tháng này',all:'Tất cả'})[rg]}</span></div>
+  <div class=svk>
+    <div class="svc tot"><small>💰 Tổng lợi nhuận ròng</small><b class="${c.net<0?'red':''}">${f(c.net)}đ</b><span>${pct(c.net,c.rev)} doanh thu</span></div>
+    <div class=svc><small>📊 Lãi gộp</small><b class=gr>${f(c.gp)}đ</b><span>${pct(c.gp,c.rev)} doanh thu</span></div>
+    <div class=svc><small>🧾 Tổng giá vốn bán</small><b>${f(c.cg)}đ</b><span>${pct(c.cg,c.rev)} doanh thu</span></div>
+    <div class="svc ${c.wc>0?'bad':''}"><small>🗑 Chi phí hao hụt</small><b>${f(c.wc)}đ</b><span>${pct(c.wc,c.rev)} doanh thu</span></div>
+    <div class=svc><small>💸 Chi phí phát sinh</small><b>${f(c.ec)}đ</b><span>${c.e.length} khoản</span></div>
+    <div class=svc><small>🥤 Số ly đã bán</small><b>${f(tq)}</b><span>${c.o.length} đơn · ${f(c.rev)}đ</span></div>
+  </div>
+  <div class=svs><h3>🔥 Danh mục bán chạy</h3></div>
+  ${T.length?`<div class=rtw><table class=rtb><thead><tr><th>#  Món</th><th class=r>Số ly</th><th class=r>Doanh thu</th><th class=r>Giá vốn</th><th class=r>Lãi</th></tr></thead><tbody>${T.slice(0,10).map((x,i)=>`<tr><td><div class=rtn><span class="rk r${i+1}">${i+1}</span><span><b>${E(x.n)}</b>${bar(x.q,mq,'#c99a2e')}</span></div></td><td class=r data-l="Số ly"><b>${f(x.q)}</b><small>${pct(x.q,tq)}</small></td><td class=r data-l="Doanh thu">${f(x.r)}đ</td><td class=r data-l="Giá vốn">${f(x.c)}đ</td><td class="r gr" data-l="Lãi"><b>${f(x.r-x.c)}đ</b></td></tr>`).join('')}</tbody></table></div>`:'<p class=mu>Chưa có đơn trong kỳ này.</p>'}
+  <div class=svs><h3>🗑 Chi phí hao hụt</h3><span>${f(c.wc)}đ</span></div>
+  ${W.length?`<div class=rtw><table class=rtb><tbody>${W.slice(0,8).map(([id,v])=>{const m=mat(id);return `<tr><td><b>${E(m?m.name:'(đã xóa)')}</b>${bar(v,W[0][1]||1,'#c0392b')}</td><td class=r><b class=red>${f(v)}đ</b></td></tr>`}).join('')}</tbody></table></div>`:'<p class=mu>Chưa có hao hụt trong kỳ này.</p>'}
+  <div class=svs><h3>💸 Chi phí phát sinh</h3><span>${f(c.ec)}đ</span></div>
+  ${Ex.length?`<div class=rtw><table class=rtb><tbody>${Ex.map(([n,v])=>`<tr><td><b>${E(n)}</b>${bar(v,Ex[0][1]||1,'#6b6a55')}</td><td class=r><b>${f(v)}đ</b></td></tr>`).join('')}</tbody></table></div>`:'<p class=mu>Chưa có chi phí phát sinh trong kỳ này.</p>'}
+  <div class=kact style="margin-top:10px"><button class=b onclick="setKs('sum')">📦 Xem tổng tồn kho</button></div>`}
+const rep0=V.rep;V.rep=function(){return rep0()+vStats()};
 
 go();
 })();
