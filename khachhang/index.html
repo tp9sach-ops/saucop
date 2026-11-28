@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SauCop Coffee — Tích điểm</title><meta name="theme-color" content="#f6f4e4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,800;0,900;1,900&display=swap">
+<style>
+:root{--g:#14532d;--e:#1d7a2a;--br:#4a2c17;--au:#c99a2e;--bd:#e7e3c8;--mu:#6b6a55;--red:#dc2626}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;color:#1f2a1c;background:radial-gradient(circle at 10% 0,#fff7c2 0,#f7f5df 32%,#eef3dc 70%,#e5efd5);background-attachment:fixed;overflow-x:hidden}
+.lf{position:fixed;width:min(42vw,190px);pointer-events:none;z-index:0}.lf.tl{top:0;left:0}.lf.tr{top:0;right:0;transform:scaleX(-1)}.lf.br{bottom:0;right:0;transform:scale(-1)}
+header{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;max-width:520px;margin:0 auto}
+.lg{width:44px;height:44px;border-radius:50%;border:2px solid #6b3f1d;background:#fff;overflow:hidden;box-shadow:0 3px 8px #5a3a1e55}.lg img{width:100%;height:100%;object-fit:cover}
+.bn{font-weight:900;letter-spacing:1.5px;color:var(--br)}
+#hb{margin-left:auto;border:0;border-radius:20px;padding:8px 14px;background:linear-gradient(#2fa040,#1b6e2b);color:#fff;font:800 13px 'Be Vietnam Pro';box-shadow:0 2px 0 #0f4a1c}
+main{position:relative;z-index:2;max-width:520px;margin:0 auto;padding:6px 16px calc(250px + env(safe-area-inset-bottom))}
+.step{display:none;animation:in .35s ease}.step.on{display:block}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+h1{font:italic 900 34px/1.05 'Be Vietnam Pro';color:#1d6b2a;transform:skewX(-6deg);text-shadow:2px 2px 0 #cfe3a8;margin:6px 0 4px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+/* ---- thiệp 3D ---- */
+.stage{perspective:1100px;display:grid;place-items:center;margin:8px 0 14px}
+.card3d{position:relative;width:min(88vw,340px);height:410px;transform-style:preserve-3d;transition:transform .6s}
+.card3d .in,.card3d .cv{position:absolute;inset:0;border-radius:20px}
+.card3d .in{background:linear-gradient(160deg,#fffef4,#f4f8e2);border:1px solid #e3dcb4;box-shadow:0 18px 40px #4a2c1733,0 2px 4px #4a2c1718;padding:26px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.card3d .in::before{content:'';position:absolute;inset:8px;border:1.5px dashed #c99a2e88;border-radius:14px;pointer-events:none}
+.in .ti{font:italic 900 26px/1.1 'Be Vietnam Pro';color:#1d6b2a;margin:6px 0 10px;transform:skewX(-5deg)}
+.in p{font-size:14.2px;color:#3b3a2c;margin-bottom:9px}.in p b{color:var(--br)}
+.in .sg{margin-top:auto;font:italic 800 16px 'Be Vietnam Pro';color:var(--br)}
+.cv{background:radial-gradient(circle at 50% 30%,#fffbe0,#f1e6a6);border:1px solid #e3d79a;box-shadow:0 18px 40px #4a2c1744;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transform-origin:left center;transition:transform .9s cubic-bezier(.5,.1,.2,1),opacity .4s .55s;cursor:pointer;backface-visibility:hidden;overflow:hidden}
+.cv .big{width:150px;height:150px;border-radius:50%;background:#fff;border:4px solid #6b3f1d;overflow:hidden;box-shadow:0 8px 20px #5a3a1e66}.cv .big img{width:100%;height:100%;object-fit:cover}
+.cv .t1{font:italic 900 30px/1 'Be Vietnam Pro';color:#1d6b2a;text-shadow:2px 2px 0 #cfe3a8}
+.cv .t2{font-size:13px;color:var(--mu)}
+.cv .tap{margin-top:4px;padding:9px 22px;border-radius:22px;background:linear-gradient(#dcb85e,#a67c25);color:#fff;font:900 14px 'Be Vietnam Pro';box-shadow:0 3px 0 #7f5d17;animation:pu 1.6s infinite}
+@keyframes pu{50%{transform:scale(1.07)}}
+.cv .lv{position:absolute;width:120px;opacity:.9}.cv .lv.a{top:-18px;left:-22px}.cv .lv.b{bottom:-18px;right:-22px;transform:scale(-1)}
+.card3d.open .cv{transform:rotateY(-112deg);opacity:0;pointer-events:none}
+.card3d:not(.open) .in{visibility:hidden}.card3d.open .in{visibility:visible}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font:900 16px 'Be Vietnam Pro';color:#fff;background:linear-gradient(#2fa040,#1b6e2b);box-shadow:0 4px 0 #0f4a1c;touch-action:manipulation;margin-top:12px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4a1c}.btn.gold{background:linear-gradient(#dcb85e,#a67c25);box-shadow:0 4px 0 #7f5d17}.btn.w{background:#fff;color:var(--br);box-shadow:0 4px 0 #d9d2ae;border:1px solid var(--bd)}.btn[disabled]{opacity:.5}
+/* ---- khối chung ---- */
+.pn{background:#fff;border:1px solid #efe9cf;border-radius:22px;padding:18px;box-shadow:0 2px 3px #4a2c1710,0 12px 24px #4a2c1712}
+label{display:block;font-weight:700;font-size:13px;color:var(--mu);margin-bottom:6px}
+input{width:100%;padding:15px;border:2px solid var(--bd);border-radius:14px;font:800 22px 'Be Vietnam Pro';letter-spacing:2px;background:#fffef8;color:var(--br);outline:0}
+input:focus{border-color:var(--e)}
+.err{color:var(--red);font-size:13px;font-weight:700;margin-top:8px;min-height:18px}
+/* ---- tem điểm ---- */
+.pts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.sl{aspect-ratio:1;border-radius:18px;background:#fbf7de;border:2px dashed #d8cf9a;display:grid;place-items:center;position:relative}
+.sl svg{width:70%;height:70%;opacity:.28;filter:grayscale(1)}
+.sl.f{border:2px solid #c99a2e;background:radial-gradient(circle at 50% 30%,#fffce6,#f6e9a8);box-shadow:0 4px 10px #a67c2533}.sl.f svg{opacity:1;filter:none;animation:pop .5s cubic-bezier(.3,1.7,.5,1) both}
+.sl.f.nw svg{animation:pop .7s cubic-bezier(.3,1.7,.5,1) both}.sl i{position:absolute;right:5px;bottom:2px;font:800 11px 'Be Vietnam Pro';color:#a89b5b;font-style:normal}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+.big-n{font:900 44px/1 'Be Vietnam Pro';color:#1d6b2a}.big-n small{font-size:20px;color:var(--mu)}
+.bar{height:12px;border-radius:8px;background:#ece6c3;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#7cc04a,#1d6b2a);transition:width .8s}
+.gift{margin-top:12px;border-radius:20px;padding:16px;background:linear-gradient(135deg,#14532d,#2c8a3a);color:#fff;box-shadow:0 8px 20px #14532d55}.gift b{font-size:18px}.gift small{display:block;color:#d9f2c7;margin-top:4px}
+.voucher{margin-top:12px;border-radius:20px;padding:18px;text-align:center;background:linear-gradient(#fffef2,#f6ecb8);border:2px dashed #c99a2e}.voucher .cd{font:900 38px/1 'Be Vietnam Pro';letter-spacing:4px;color:var(--g);margin:8px 0}
+.mu{color:var(--mu);font-size:13px}
+/* ---- camera ---- */
+.cam{position:relative;border-radius:22px;overflow:hidden;background:#111;aspect-ratio:3/4;box-shadow:0 12px 28px #0004}
+.cam video,.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.ts{position:absolute;left:12px;bottom:12px;color:#fff;font:800 16px/1.25 ui-monospace,Menlo,monospace;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}.ts small{display:block;font:700 11px 'Be Vietnam Pro';opacity:.9}
+.guide-box{position:absolute;inset:16% 14%;border:2px dashed #ffffffaa;border-radius:24px;pointer-events:none}
+.shot{position:absolute;left:50%;bottom:12px;margin-left:-34px;width:68px;height:68px;border-radius:50%;border:5px solid #fff;background:#ffffff33;box-shadow:0 4px 12px #0006}.shot::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff}.shot:active::after{inset:9px}
+.row2{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+/* ---- linh vật ---- */
+.mascot{position:fixed;left:0;bottom:0;width:min(46vw,200px);height:min(62vw,270px);z-index:4;touch-action:manipulation;transition:transform .3s}
+.mascot canvas{width:100%;height:100%;display:block}.mascot.hide{transform:translateY(120%)}
+.bubble{position:fixed;left:min(40vw,176px);bottom:calc(120px + env(safe-area-inset-bottom));max-width:min(56vw,250px);z-index:5;background:#fff;border:2px solid #6b3f1d;border-radius:18px 18px 18px 4px;padding:9px 13px;font:700 13.5px/1.35 'Be Vietnam Pro';color:var(--br);box-shadow:0 6px 16px #4a2c1733;opacity:0;transform:translateY(8px) scale(.95);transition:.25s;pointer-events:none}.bubble.on{opacity:1;transform:none}
+.mfb{position:absolute;inset:auto 0 12px 0;text-align:center}.mfb img{width:90px}
+/* ---- hướng dẫn ---- */
+.ov{position:fixed;inset:0;background:#0007;backdrop-filter:blur(3px);z-index:50;display:none;align-items:flex-end;justify-content:center}.ov.on{display:flex}
+.sheet{background:#fffef6;width:100%;max-width:520px;max-height:90dvh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:in .25s}
+.sheet h2{font:italic 900 26px 'Be Vietnam Pro';color:#1d6b2a;margin-bottom:10px}
+.st{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--bd)}.st:last-of-type{border:0}
+.st .n{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(#2fa040,#1b6e2b);color:#fff;font:900 16px/34px 'Be Vietnam Pro';text-align:center;box-shadow:0 2px 0 #0f4a1c}
+.st b{display:block;color:var(--br)}.st span{font-size:13.5px;color:#4a4a38}
+.note{margin-top:10px;border-radius:14px;padding:12px;background:#fff6d6;border:1px solid #ecd98a;font-size:13px;color:#5a4a14}
+.cf{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;z-index:60;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style></head><body>
+<div class="lf tl" id="l1"></div><div class="lf tr" id="l2"></div><div class="lf br" id="l3"></div>
+<header><span class="lg"><img id="lgi" alt=""></span><span class="bn">SAUCOP COFFEE</span><button id="hb" type="button">? Hướng dẫn</button></header>
+<main>
+<!-- BƯỚC 0: thiệp -->
+<section class="step on" id="s0">
+ <h1>Thiệp cảm ơn</h1><p class="sub">Một chút tình cảm SauCop gửi tới quý khách</p>
+ <div class="stage"><div class="card3d" id="card">
+  <div class="in"><div class="ti">Cảm ơn quý khách!</div>
+   <p>SauCop Coffee xin gửi lời <b>cảm ơn chân thành</b> tới quý khách đã luôn ủng hộ quán.</p>
+   <p>Mỗi ly cà phê, ly trà quý khách chọn là niềm vui và động lực để tụi mình mỗi sáng pha ra những ly nước thơm ngon, mát lành hơn.</p>
+   <p>Hãy tích điểm sau mỗi ly nước: <b>đủ 8 điểm</b> được <b>giảm 8.000đ</b> cho ly kế tiếp.</p>
+   <div class="sg">Nhớ ăn sáng và uống cà phê nhé! ☕<br>— SauCop Coffee —</div></div>
+  <div class="cv" id="cv"><svg class="lv a" viewBox="0 0 210 210" id="cvl1"></svg><svg class="lv b" viewBox="0 0 210 210" id="cvl2"></svg>
+   <div class="big"><img id="cvi" alt=""></div><div class="t1">Thiệp cảm ơn</div><div class="t2">gửi quý khách của SauCop</div><div class="tap">Chạm để mở thiệp</div></div>
+ </div></div>
+ <button class="btn gold" id="go1" type="button" style="display:none">Tích điểm ngay →</button>
+</section>
+<!-- BƯỚC 1: số điện thoại -->
+<section class="step" id="s1">
+ <h1>Tích điểm</h1><p class="sub">Nhập số điện thoại để lưu điểm của quý khách</p>
+ <div class="pn"><label for="ph">Số điện thoại</label><input id="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="tel"><div class="err" id="e1"></div>
+ <button class="btn" id="go2" type="button">Tiếp tục</button></div>
+ <p class="mu" style="margin-top:12px;text-align:center">Điểm gắn với số điện thoại, quý khách dùng đúng số này cho các lần sau.</p>
+</section>
+<!-- BƯỚC 2: điểm + chụp ảnh -->
+<section class="step" id="s2">
+ <div class="pn"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="mu" id="pn">—</div><div class="big-n"><span id="pc">0</span><small> / 8 điểm</small></div></div><button class="btn w" id="chg" type="button" style="width:auto;margin:0;padding:8px 14px;font-size:13px">Đổi số</button></div>
+  <div class="bar"><i id="pb" style="width:0"></i></div><div class="pts" id="pts"></div><div id="gf"></div></div>
+ <button class="btn" id="go3" type="button">📷 Chụp ly nước hôm nay để tích điểm</button>
+ <p class="mu" style="margin-top:10px;text-align:center">Chụp ly nước quý khách vừa mua, ảnh sẽ có ngày giờ chụp.</p>
+</section>
+<!-- BƯỚC 3: camera -->
+<section class="step" id="s3">
+ <h1>Chụp ly nước</h1><p class="sub">Đặt ly vào khung, thấy rõ logo SauCop rồi bấm nút tròn</p>
+ <div class="cam" id="cam"><video id="vd" playsinline muted autoplay></video><img id="pv" alt="" style="display:none"><div class="guide-box" id="gb"></div><div class="ts" id="ts"></div><button class="shot" id="shot" type="button" aria-label="Chụp"></button></div>
+ <div class="err" id="e3"></div>
+ <div id="fb" style="display:none"><label for="fi" style="margin-top:10px">Không mở được camera — bấm để chụp bằng ứng dụng máy ảnh</label><input id="fi" type="file" accept="image/*" capture="environment" style="font-size:14px;letter-spacing:0"></div>
+ <div class="row2" id="act" style="display:none;margin-top:12px"><button class="btn w" id="re" type="button" style="margin:0">Chụp lại</button><button class="btn" id="sd" type="button" style="margin:0">Gửi tích điểm</button></div>
+ <button class="btn w" id="bk" type="button">← Quay lại</button>
+</section>
+<!-- BƯỚC 4: kết quả -->
+<section class="step" id="s4">
+ <div class="pn" style="text-align:center"><h1 id="rt" style="margin-top:0">+1 điểm!</h1><p id="rs" class="sub"></p><div class="pts" id="pts2" style="text-align:left"></div><div id="gf2"></div></div>
+ <button class="btn" id="dn" type="button">Xong</button>
+</section>
+</main>
+<div class="mascot" id="mc"><div class="mfb"><img id="mfi" alt=""></div></div><div class="bubble" id="bb"></div>
+<div class="ov" id="ov"><div class="sheet">
+ <h2>Hướng dẫn tích điểm</h2>
+ <div class="st"><div class="n">1</div><div><b>Nhập số điện thoại</b><span>Mở thiệp, bấm “Tích điểm ngay”, nhập đúng số điện thoại của quý khách (10 số). Điểm được lưu theo số này.</span></div></div>
+ <div class="st"><div class="n">2</div><div><b>Mua ly nước tại SauCop</b><span>Mỗi ly cà phê hoặc trà quý khách mua trong ngày được tích 1 điểm.</span></div></div>
+ <div class="st"><div class="n">3</div><div><b>Chụp ảnh ly nước vừa mua</b><span>Bấm “Chụp ly nước”, cho phép dùng camera. Đặt ly vào khung, thấy rõ ly và logo, rồi bấm nút tròn. Ảnh tự có <b>ngày, giờ chụp</b>.</span></div></div>
+ <div class="st"><div class="n">4</div><div><b>Gửi ảnh nhận điểm</b><span>Bấm “Gửi tích điểm”. Mỗi lần gửi thành công được <b>+1 điểm</b>.</span></div></div>
+ <div class="st"><div class="n">5</div><div><b>Đủ 8 điểm — đổi giảm 8.000đ</b><span>Khi đủ 8 điểm, bấm “Đổi ưu đãi” để nhận mã giảm 8.000đ, đưa mã cho nhân viên khi thanh toán.</span></div></div>
+ <div class="note"><b>Lưu ý</b><br>• Phải chụp trực tiếp ly nước của hôm nay, không dùng ảnh cũ hay ảnh chụp màn hình.<br>• Đủ 8 điểm mà <b>sau 3 ngày không đổi ưu đãi</b> thì toàn bộ điểm sẽ bị <b>reset về 0</b>.<br>• Mỗi số điện thoại tích tối đa 3 lần mỗi ngày.<br>• Nhân viên có thể kiểm tra ảnh và giờ chụp khi đổi ưu đãi.</div>
+ <button class="btn" id="hc" type="button">Đã hiểu</button>
+</div></div>
+<script src="../logo.js"></script><script src="../logo-fix.js"></script><script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="kh.js"></script>
+</body></html>
