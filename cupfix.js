@@ -1,4 +1,4 @@
-/* SauCop — bấm vào ảnh ly để xem to (kéo để xoay), thay cho zoomP cũ. Chỉ dùng hàm có sẵn: prod, cost, add, E, f, draw3. */
+/* SauCop — nút kính lúp 🔍 mở ly xem to (kéo để xoay), thay cho zoomP cũ. Chỉ dùng hàm có sẵn: prod, cost, add, E, f, draw3. */
 (function(){
 let raf=0,ang=0,vel=.012,drag=false,lx=0,ov;
 function ensure(){if(ov)return ov;ov=document.createElement('div');ov.id='zv';document.body.appendChild(ov);return ov}
@@ -20,11 +20,6 @@ window.zoomP=function(id){
     try{draw3(cv,p.col||'#c99a62',p.fr||'#d62828',ang)}catch(e){}raf=requestAnimationFrame(loop)};
   loop();
 };
-/* bấm vào ảnh ly -> xem to; bấm phần còn lại của thẻ -> thêm vào giỏ như cũ */
-document.addEventListener('click',e=>{
-  const t=e.target.closest&&e.target.closest('.pi .th');if(!t)return;
-  const pc=t.closest('.pc'),m=pc&&/add\('([^']+)'/.exec(pc.getAttribute('onclick')||'');if(!m)return;
-  e.stopPropagation();e.preventDefault();zoomP(m[1]);
-},true);
+/* Bấm vào hình ly chỉ thêm vào giỏ (như bấm thẻ); muốn xem to thì bấm nút kính lúp 🔍 (zoomP). */
 addEventListener('keydown',e=>{if(e.key=='Escape')close()});
 })();

@@ -1,21 +1,41 @@
 # HANDOFF — SauCop Coffee (bàn giao cho phiên sau)
 
-**Repo:** tp9sach-ops/saucop (GitHub Pages, nhánh main). Web app tĩnh, không build.
+**Repo:** tp9sach-ops/saucop (GitHub Pages, nhánh main). Web app tĩnh, không build. Mở: https://tp9sach-ops.github.io/saucop/
 
-## Cấu trúc
-- `index.html` khung; `style.css` giao diện 3D; `app.js` toàn bộ logic; `cup3d.js` ly 3D xoay (three.js r128 từ cdnjs, 1 renderer chép sang các canvas `.c3`); `gas/Code.gs` backend Google Sheet.
-- Dữ liệu `S = {mats, prods, orders, buys, exps, waste}` lưu `localStorage.sc` + đồng bộ GAS (`localStorage.scG` = link /exec, `scRev` = phiên bản).
-- `mats[]`: `{id,name,kind:'raw'|'prep',unit,stock,cost,min,y,rc:[{m,q}],img}`; nguyên liệu `prep` có công thức từ nguyên liệu thô, nút Chế biến trừ thô và cộng thành phẩm (giá vốn bình quân).
-- `prods[]`: `{id,name,price,cat,col,fr,rc,img}`; `col`/`fr` là màu nước/topping của ly 3D; có `img` thì dùng ảnh thay ly 3D.
-- Đơn lưu snapshot giá vốn và công thức (`items[].cost`, `items[].rc`) để xóa đơn hoàn kho đúng.
+## Cấu trúc file (thứ tự nạp trong index.html)
+- `app.js` lõi: dữ liệu `S`, bán hàng, đơn, báo cáo, form chung, đồng bộ GAS.
+- `mobile.js` sửa lỗi `open` trên điện thoại + tối ưu vẽ ly 3D.
+- `theme.js` màn Bán hàng kiểu menu (thẻ món, tìm kiếm, nhóm, nút giỏ nổi, nút ✎ sửa và 🔍 kính lúp trên thẻ).
+- `ui3d.js` icon 3D thanh điều hướng (vẽ theo thứ tự 5 tab: sell, ord, stk, prd, rep — đừng đổi thứ tự).
+- `cupglb.js` ly 3D thật `cups3d/cup.glb`; `cup3d.js` ly 3D dựng bằng code (dự phòng). `draw3(canvas,col,fr,góc)`.
+- `cupfix.js` khung xem ly to (zoomP) — **chỉ mở khi bấm nút kính lúp 🔍**; bấm hình/thẻ = thêm vào giỏ.
+- `kho.js` + `kho.css` (MỚI) — Kho & Công thức, tab Món, ô số có phân cách, bill có hình. Ghi đè: `V.stk`, `V.prd`, `matDet`, `prepF`, `bill`; thêm `rawF, prepEd, prepRun, mixEd, ckStart, ckDet, prodDet, billItem, delMat, setKs`.
+- `mascot-app.js` linh vật 3D. `gas/Code.gs` backend Google Sheet (lưu cả khối JSON `S`, không cần sửa khi thêm trường mới).
+
+## Dữ liệu `S`
+- `mats[]`: `{id,name,kind:'raw'|'prep',unit,stock,cost,min,y,rc:[{m,q,u}],img}` — `cost` là giá/1 đơn vị gốc; `prep` có `rc` (NL thô cho 1 mẻ) và `y` (lượng thu được/mẻ, theo `unit`).
+- `prods[]`: `{id,name,price,cat,col,fr,rc:[{m,q,u}],img}` — `rc` = công thức pha chế 1 ly (NL chế biến hoặc thô).
+- Dòng công thức `{m,q,u}`: **`q` luôn theo đơn vị gốc của NL** (`mat.unit`), `u` chỉ là đơn vị hiển thị (g/kg, ml/lít). Quy đổi: `cv(q,từ,sang)`; đổi đơn vị gốc của NL dùng `reUnit(m,U)` (tự quy đổi tồn, giá, mọi công thức, đơn cũ, lịch sử).
+- `orders[]`: items `{id,n,q,price,cost,rc:[[m,q,u]]}` (snapshot lúc bán; `id` món mới thêm để bill tìm hình). `buys[]`, `exps[]`, `waste[]` (`why:'Kiểm kho'`, `ck` = id lần kiểm nếu từ kiểm kho).
+- MỚI: `preps[]` `{id,t,m,b,out,c,use:[[m,q]]}` lịch sử chế biến; `checks[]` `{id,t,from,note,orders,cups,rows:[{m,n,u,sys,act,used,diff,c,pc}],loss,uv,pct}` lịch sử kiểm kho.
+
+## Luồng nghiệp vụ (tab Kho, 4 bước bấm)
+1. **NL thô**: tên, đơn vị (g/kg/ml/lít/cái/gói/chai/hộp), giá mua X đ cho Y đơn vị → cost/đơn vị; tồn; cảnh báo. Nhập hàng = `buyF` (giá vốn bình quân).
+2. **Công thức chế biến**: thêm dòng NL thô + số lượng (chọn g/kg hoặc ml/lít) → tên NL chế biến đầu ra + thu được bao nhiêu (g/kg/ml/lít) → tổng cost/mẻ, cost/đơn vị. Lưu 1 lần. Lần sau bấm **🧪 Chế biến** → số mẻ (± hoặc nhập lượng muốn ra) → trừ NL thô, cộng NL chế biến (cost bình quân), hiện "đủ pha ≈ N ly" cho các món dùng NL đó.
+3. **Công thức pha chế**: chọn món (menu bán) → dòng NL chế biến/thô + số lượng → cost/ly, lãi, %, số ly dự kiến.
+4. **Kiểm kho**: nhập tồn thực tế (ô trống = bỏ qua, nút "= Khớp"). Hao hụt = tồn hệ thống − thực tế; chi phí = hao hụt × cost; % dòng = hao hụt / lượng đã dùng (bán + chế biến) từ lần kiểm trước; % tổng = tổng chi phí hao hụt / giá trị đã dùng. Lưu: tồn = thực tế, ghi `waste` (vào báo cáo), lưu `checks` kèm ngày giờ dd/mm/yyyy hh:mm:ss.
+- **Tab Món**: giá cost, lãi, biên; "Dự kiến theo NL chế biến" = min(tồn NL trực tiếp / định lượng); "Dự kiến theo NL thô" = quy NL chế biến về NL thô theo công thức (q/y × rc) rồi min(tồn thô / nhu cầu).
+- **Ô số**: `kho.js` tự đổi mọi `input[type=number]` thành ô text có phân cách (1.234.567,5). Thuộc tính `.value` của ô được ghi đè để code cũ vẫn đọc số thô ("1234567.5") → `+el.value` vẫn đúng. Gõ "." = dấu thập phân.
+- **Bill**: mỗi dòng món có hình ly 3D; chạm → popup hình to (ly xoay), tên, công thức pha chế 1 ly (+ tổng cho n ly), cost/lãi.
 
 ## Đồng bộ GAS
-Tạo Google Sheet → Extensions > Apps Script → dán `gas/Code.gs` → Deploy > New deployment > Web app (Execute as Me, Anyone) → copy link `/exec` → trong app bấm nút ☁ trên header, dán link. Cơ chế: tăng `rev` mỗi lần lưu; lệch `rev` thì app tải bản server (thiết bị khác đã lưu trước). App tự kéo dữ liệu mỗi 20 giây và khi quay lại tab.
+Tạo Google Sheet → Extensions > Apps Script → dán `gas/Code.gs` → Deploy > Web app (Execute as Me, Anyone) → copy link `/exec` → trong app bấm ☁ trên header, dán link. Tăng `rev` mỗi lần lưu; lệch `rev` thì tải bản server. Tự kéo mỗi 20 giây và khi quay lại tab (bỏ qua khi đang mở popup).
 
 ## Việc tiếp theo (chưa làm)
-1. Gộp dữ liệu theo từng bản ghi (hiện là ghi đè cả khối, thiết bị lưu sau thắng).
-2. PWA (manifest + service worker) để cài như app.
-3. Upload `logo.png` vào repo (đang dùng logo SVG tạm).
-4. Phân quyền chủ/nhân viên, chi phí cố định chia theo ngày, kiểm kê kho, in bill khổ K80.
+1. Gộp dữ liệu theo từng bản ghi (hiện ghi đè cả khối, thiết bị lưu sau thắng).
+2. PWA (manifest + service worker).
+3. Upload `logo.png` vào repo (đang dùng logo SVG tạm → 404 logo.png là bình thường).
+4. Phân quyền chủ/nhân viên, chi phí cố định chia theo ngày, in bill khổ K80, xuất Excel lịch sử kiểm kho.
+5. Công thức chế biến lồng nhau (NL chế biến làm từ NL chế biến khác) — hiện chỉ cho NL thô.
 
-Ghi chú cho người sửa: người dùng thích nhận bản vá find-and-replace, ngắn gọn, làm luôn không hỏi lại; sau mỗi phiên gửi lại prompt bàn giao như file này.
+Ghi chú cho người sửa: người dùng thích nhận file hoàn chỉnh hoặc bản vá find-and-replace rõ ràng, làm luôn không hỏi lại; sau mỗi phiên gửi lại prompt bàn giao như file này. Tăng `?v=` trong index.html khi sửa file JS/CSS để điện thoại không dùng bản cache.

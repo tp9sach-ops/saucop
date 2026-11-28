@@ -1,5 +1,5 @@
 /* SauCop — nền + tên thương hiệu sau ly, khung xem ly 3D toàn màn hình */
-.pi{overflow:hidden;background:radial-gradient(ellipse 58% 16% at 50% 90%,#cdb56a99,#cdb56a00 72%),radial-gradient(circle at 50% 36%,#fffdf0,#f9f0c0 58%,#eddf94)!important;cursor:zoom-in}
+.pi{overflow:hidden;background:radial-gradient(ellipse 58% 16% at 50% 90%,#cdb56a99,#cdb56a00 72%),radial-gradient(circle at 50% 36%,#fffdf0,#f9f0c0 58%,#eddf94)!important;cursor:pointer}
 .pi::before{content:'SAUCOP';position:absolute;left:0;right:0;top:44%;transform:translateY(-50%) skewX(-8deg);text-align:center;font:italic 900 36px/1 'Be Vietnam Pro',sans-serif;letter-spacing:2px;color:#1d6b2a;opacity:.17;pointer-events:none;z-index:0}
 .pi::after{content:'COFFEE';position:absolute;left:0;right:0;bottom:7px;text-align:center;font:800 9px/1 'Be Vietnam Pro',sans-serif;letter-spacing:5px;color:#6b3f1d;opacity:.6;pointer-events:none;z-index:0}
 .pi .th{position:relative;z-index:1}.pi .ib{z-index:3}
