@@ -1,0 +1,3 @@
+/* Sửa 2 ký tự lỗi trong LOGO_CUP (logo.js) lúc nạp ảnh. Khi logo.js được thay chuỗi đúng thì xóa file này và thẻ script tương ứng trong index.html. */
+(()=>{const P='data:image/png;base64,',b=LOGO_CUP.slice(P.length),r=(s,i,w,g)=>s[i]==w?s.slice(0,i)+g+s.slice(i+1):s,ok=P+r(r(b,1198,'D','B'),1982,'3','0'),d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:d.enumerable,get:d.get,set(v){d.set.call(this,v===LOGO_CUP?ok:v)}})})();
