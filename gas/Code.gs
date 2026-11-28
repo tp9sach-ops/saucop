@@ -12,7 +12,9 @@ function doPost(e){
   const l=LockService.getScriptLock();
   try{
     l.waitLock(20000);
-    const b=JSON.parse(e.postData.contents),c=read_();
+    const b=JSON.parse(e.postData.contents);
+    if(String(b.a).indexOf('kh_')==0)return out_(khachHang_(b));   /* khách hàng tích điểm: xem KhachHang.gs */
+    const c=read_();
     if(b.a=='load')return out_({ok:true,rev:c.rev,data:c.data});
     if(b.a=='save'){
       if(+b.rev!==c.rev)return out_({ok:false,conflict:true,rev:c.rev,data:c.data});

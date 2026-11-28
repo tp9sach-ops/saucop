@@ -1,0 +1,10 @@
+/* SauCop — thanh điều hướng + icon 3D */
+nav{padding-top:6px;background:linear-gradient(180deg,#fffef6f7,#f6f1da)!important;border-top:1px solid #e9e1bd}
+nav button{gap:1px!important;font-weight:700;font-size:11.5px!important;color:#6b6a55;position:relative;touch-action:manipulation}
+nav button span.i3{width:40px;height:40px;display:block;font-size:0!important;transition:transform .22s cubic-bezier(.3,1.6,.5,1),filter .2s}
+nav button span.i3 svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 1.5px #4a2c1744)}
+nav button.on span.i3{transform:translateY(-5px) scale(1.16)!important;filter:drop-shadow(0 6px 5px #1d6b2a55)!important}
+nav button.on{color:#14532d!important;font-weight:900}
+nav button.on::after{content:'';position:absolute;left:50%;bottom:1px;width:18px;height:4px;margin-left:-9px;border-radius:3px;background:linear-gradient(90deg,#7cc04a,#1d6b2a)}
+nav button:active span.i3{transform:scale(.9)!important}
+@media(min-width:900px){nav button span.i3{width:36px;height:36px}}
