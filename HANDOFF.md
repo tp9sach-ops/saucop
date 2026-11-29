@@ -3,6 +3,8 @@
 ## 👉 PROMPT DÁN VÀO PHIÊN MỚI
 > Làm việc với repo GitHub **tp9sach-ops/saucop** (nhánh main, web tĩnh GitHub Pages, không build). Đọc `HANDOFF.md` trước, rồi tự đọc code liên quan (không hỏi lại tên file). Tôi muốn nhận file/commit hoàn chỉnh, làm luôn không hỏi lại, xong đẩy thẳng GitHub và **cuối phiên luôn gửi lại prompt bàn giao (.md)**. Ô nhập số phải có phân cách chấm/phẩy. Sau khi sửa JS/CSS nhớ tăng `?v=` trong `index.html`.
 
+**Trạng thái cuối phiên 6:** xong mục "Cập nhật phiên 6" bên dưới (chọn NL dạng nút, hướng dẫn từng bước có đếm ngược, 100 món gợi ý, tab Học).
+
 **Trạng thái cuối phiên 4:** thêm nút **✅ Trả món** (trong bill và trên từng thẻ ở tab Đơn); tab Đơn có 2 tab con ⏳ Chờ trả / ✅ Đã trả; đơn xếp theo thời gian tạo (cũ trên, mới dưới, cả theo ngày). Có nút ↩ Hoàn tác. `?v=` hiện: kho.js=3, kho.css=5.
 
 **Quy tắc làm việc (chép nguyên văn vào mọi bàn giao):** sau MỖI câu trả lời phải đính kèm file handoff .md cập nhật để phiên mới không có bộ nhớ vẫn tiếp tục đúng và chi tiết; nếu không đủ chỗ làm xong hết thì gửi handoff trước.
@@ -55,6 +57,17 @@
 ## Cập nhật phiên 4 (Trả món)
 - Đơn có thêm trường tùy chọn `done` (timestamp lúc trả món); không có `done` = đang chờ trả. "Trả món" = giao món cho khách; KHÔNG đổi tồn kho hay doanh thu.
 - `V.ord` ghi đè trong kho.js (cuối file): sắp `S.orders` theo `t` tăng dần, nhóm theo ngày; biến `os` ('wait'|'done'); hàm `setOs`, `serveOrder(k)`, `unserveOrder(k)` (k = chỉ số trong `S.orders`). Bill (`window.bill`) có nút Trả món / Hoàn tác. Báo cáo không đổi. Không cần sửa GAS.
+
+
+## Cập nhật phiên 6 (chọn NL dạng nút, hướng dẫn từng bước, 100 món gợi ý, tab Học)
+- **Bộ chọn nguyên liệu dạng nút + tag** (`pickMat(list,cb,{title,cur})` trong `kho2.js`): thay hẳn `<select>`. `rowsUI(box,R,pool,upd)` nay nhận `pool()` (mảng NL) và trả `draw` có `draw.add()` (nút ＋ mở bộ chọn). Bấm tên NL trong dòng = đổi NL. Dùng cho **Tạo công thức chế biến** (nhập tên + lượng thu được TRƯỚC, rồi ＋ chọn NL thô) và **Pha chế** (mixEd).
+- **Các bước** `steps:[chuỗi | {t,min}]` lưu trên `mat` (kind prep) và `prod`. Số trong `{ }` tự nhân theo số mẻ/ly (vd `{50 g}`), `{85 °C}` không nhân. Có `min` → bước tự đếm ngược. `stepsUI` (trình sửa, nút ✨ tự tạo từ công thức), `autoSteps`, `runSteps({title,sub,steps,scale,done})` = màn hình từng bước: đếm ngược, hết giờ → rung + beep + Notification, wake-lock, +1 phút / tạm dừng / bỏ qua giờ. `prepRun` → "▶ Bắt đầu chế biến" → chạy wizard, xong bước cuối mới trừ NL thô/cộng NL chế biến. `prodDet` có nút "▶ Hướng dẫn pha" (`runProd`).
+- **💡 Món gợi ý** (tab Món › nút, hoặc tab Học): `menu-catalog.js` (76 NL thô: Berino, Tam Mã, Hoàng Gia…, giá tham khảo + 19 NL chế biến chuẩn có bước/thời gian/nhiệt độ) và `menu-drinks.js` (100 món, 10 nhóm × 10, tag, giá bán gợi ý, lý do) nạp lười khi mở. Chi tiết món: cost, lãi, NL thô cần mua (nhãn hiệu/quy cách/giá), NL chế biến + công thức + bước, bước pha. "Cập nhật thêm món" → `importDrinks` tự tạo NL thô, NL chế biến, món, bước (đã có thì giữ nguyên; món có sẵn nhưng chưa có công thức thì được điền công thức, giữ giá). Tồn NL mới = 0, giá là giá tham khảo — sửa ở Kho.
+- **Tab 🎓 Học** (`learn.js`, tab thứ 6): 5 cấp, 15 bài có hình SVG vẽ bằng code, mẹo, thực hành, tự kiểm tra, nút "Xem món thực hành"; tiến độ `S.learn={done:{id:1}}`.
+- `kho.js` xuất `window.K` (ln, catOf, fq, fc, ul, nu, cv, uList, dU, ru, eqn, fix, UN, CATS, refreshPrep, mat) cho `kho2.js`. `?v=` hiện: kho.js=5, kho.css=7, kho2.js=1, kho2.css=1, learn.js=1. Không cần sửa GAS.
+- Đã test giả lập điện thoại: không lỗi JS; nhập 100 món OK; wizard đếm ngược + cập nhật kho OK. Chưa thử rung/thông báo/âm trên máy thật (cần bấm cho phép thông báo).
+- Phiên 6 bị hết lượt trước khi push; phiên 7 đã khôi phục nguyên vẹn code từ lịch sử, test lại trên giả lập điện thoại (không lỗi JS, 100 món nhập OK, bước 6 "Ủ trà" đếm ngược 08:00, xong cập nhật tồn 0 → 2000 ml) và đã đẩy lên main.
+- Việc có thể làm tiếp: chạy thử rung/beep trên điện thoại thật; thêm hình thật cho bài học; sửa giá NL theo giá thực tế quán.
 
 ## Đồng bộ GAS
 Tạo Google Sheet → Extensions > Apps Script → dán `gas/Code.gs` → Deploy > Web app (Execute as Me, Anyone) → copy link `/exec` → trong app bấm ☁ trên header, dán link. Tăng `rev` mỗi lần lưu; lệch `rev` thì tải bản server. Tự kéo mỗi 20 giây và khi quay lại tab (bỏ qua khi đang mở popup).
