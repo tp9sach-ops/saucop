@@ -136,3 +136,21 @@ b.stp{display:block}
 /* ---- tab Đơn: chờ trả / đã trả ---- */
 .ordc{padding:12px}.ordt{cursor:pointer;align-items:flex-start;gap:10px}.ordt small{line-height:1.4}
 .ordc .row .b{flex:1}
+/* ---- tìm kiếm + phân loại ---- */
+.kbar{margin:6px 0 10px}.kbar input{width:100%;margin:0 0 8px;padding:12px 14px;border:1px solid var(--bd);border-radius:14px;font:600 16px 'Be Vietnam Pro',sans-serif;background:#fff;box-sizing:border-box}
+.kchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.kchips button{flex:none;border:1px solid var(--bd);background:#fff;border-radius:999px;padding:9px 15px;font:700 14px 'Be Vietnam Pro',sans-serif;color:#4a4a3a;cursor:pointer;touch-action:manipulation}
+.kchips button.on{background:#14532d;color:#fff;border-color:#14532d}
+/* ---- ấn giữ ---- */
+[data-hold],.pc,.q,.stepper button,.swk{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* ---- chế biến dạng nút ---- */
+.pbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pbn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--bd);background:#fff;border-radius:18px;padding:14px;font:inherit;cursor:pointer;box-shadow:0 4px 0 #e1d9b4;transition:.08s}
+.pbn:active{transform:translateY(3px);box-shadow:0 1px 0 #e1d9b4}
+.pbi{font-size:30px;line-height:1}.pbn b{font-size:16px}.pbn small{color:#6b6a55;font-size:12.5px}.pbc{font-weight:800;color:#14532d}.pbs{font-size:12.5px;font-weight:700;color:#6b6a55}
+/* ---- quẹt để trả món ---- */
+.sw{position:relative;height:54px;border-radius:27px;background:#e3ece1;overflow:hidden;margin-top:10px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.swf{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*(100% - 54px) + 54px);background:#8fd093;border-radius:27px}
+.swt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#14532d;opacity:calc(1 - var(--p,0)*1.6);padding-left:46px;pointer-events:none}
+.swk{position:absolute;left:3px;top:3px;width:48px;height:48px;border-radius:50%;background:#14532d;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;touch-action:none;cursor:grab;box-shadow:0 2px 6px #0003;transition:transform .2s}
+.ordf{margin-top:10px}.ordf .b{flex:none}

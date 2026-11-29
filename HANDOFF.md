@@ -43,6 +43,15 @@
 - **Thống kê** (`vStats`, nối vào cuối `V.rep` = tab Báo cáo, theo bộ lọc `rg`): lợi nhuận ròng, lãi gộp, giá vốn bán, chi phí hao hụt, chi phí phát sinh, số ly; **danh mục bán chạy** top 10 (ly, doanh thu, giá vốn, lãi); hao hụt theo NL; chi phí phát sinh theo khoản.
 - Không đổi cấu trúc dữ liệu cũ (chỉ thêm `pk`, `ps` tùy chọn) → không cần sửa GAS. `?v=` hiện: kho.js=2, kho.css=4.
 
+## Cập nhật phiên 5
+- **Đơn vị cũ kiểu "500g"** (1 đơn vị = 500 g) tự quy đổi trong `fix()` (hàm `legacy`): unit→g/ml, tồn/giá/min/công thức/đơn/nhập/hao hụt/chế biến/kiểm kho đều nhân hệ số, tự đặt quy cách `pk` (mặc định "bịch") + `ps`. Chạy 1 lần rồi lưu.
+- Cột SL của NL thô: có quy cách → "4 bịch"; đơn vị g/ml mà chưa có quy cách → "—".
+- **Tìm kiếm + nút phân loại** (kq/kc, `bar()`, `hit()`, `kSearch`, `kCat`) ở NL thô, Chế biến, Pha chế, Tổng tồn. NL có trường `cat` (nhập ở form; nếu trống thì đoán theo tên: `catOf`). Món dùng `p.cat`.
+- **Chế biến dạng nút** (`prepList`): chạm = chọn đầu ra/số mẻ (`prepRun`), ấn giữ = sửa (`prepEd`).
+- **Ấn giữ** dùng chung: thuộc tính `data-hold="mã JS"`, `holdOf()` tự nhận thẻ món `.pc` (→ `qtyF(id)` thêm n ly) và nút +/− trong giỏ `.q` (→ `qtyF(id,1)` đặt số lượng). Giữ nút +/− của `.stepper` = tăng nhanh liên tục.
+- **Tab Đơn**: chạm không làm gì; ấn giữ đơn = xem bill; quẹt thanh `.sw` sang phải (≥85%) = `serveOrder`. Bill cũng dùng thanh quẹt. Hoàn tác có confirm.
+- `?v=` hiện: kho.js=4, kho.css=6.
+
 ## Cập nhật phiên 4 (Trả món)
 - Đơn có thêm trường tùy chọn `done` (timestamp lúc trả món); không có `done` = đang chờ trả. "Trả món" = giao món cho khách; KHÔNG đổi tồn kho hay doanh thu.
 - `V.ord` ghi đè trong kho.js (cuối file): sắp `S.orders` theo `t` tăng dần, nhóm theo ngày; biến `os` ('wait'|'done'); hàm `setOs`, `serveOrder(k)`, `unserveOrder(k)` (k = chỉ số trong `S.orders`). Bill (`window.bill`) có nút Trả món / Hoàn tác. Báo cáo không đổi. Không cần sửa GAS.

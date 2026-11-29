@@ -13,8 +13,21 @@
    Dữ liệu mới: S.preps (lịch sử chế biến), S.checks (lịch sử kiểm kho); dòng công thức {m,q,u}: q theo đơn vị gốc của NL, u = đơn vị hiển thị. */
 (function(){
 /* ---------- dữ liệu ---------- */
+const LEG=/^\s*(?:([^\d\s]+)\s+)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|lít|lit|l)\s*$/i;let MIG=0;
+/* đơn vị cũ kiểu "500g" (1 đơn vị = 500 g) → đổi về g/ml + quy cách đóng gói; quy đổi tồn, giá, công thức, đơn, lịch sử */
+function legacy(m){const t=LEG.exec(String(m.unit||''));if(!t)return;let k=+t[2].replace(',','.'),b=t[3].toLowerCase();if(!(k>0))return;
+  if(b=='kg'){k*=1000;b='g'}else if(b!='g'&&b!='ml'){k*=1000;b='ml'}
+  const id=m.id,w=(t[1]||'').toLowerCase();
+  m.stock*=k;m.min*=k;m.cost/=k;if(m.kind=='prep')m.y*=k;
+  if(m.pk&&m.ps>0)m.ps*=k;else{m.pk=['bịch','chai','hộp','túi','gói','lon','thùng','hũ'].includes(w)?w:'bịch';m.ps=k}
+  [...S.prods,...S.mats].forEach(x=>(x.rc||[]).forEach(r=>{if(r.m==id){r.q*=k;delete r.u}}));
+  S.orders.forEach(od=>(od.items||[]).forEach(i=>(i.rc||[]).forEach(r=>{if(r[0]==id){r[1]*=k;r[2]=b}})));
+  S.buys.forEach(x=>{if(x.m==id)x.q*=k});S.waste.forEach(x=>{if(x.m==id)x.q*=k});
+  S.preps.forEach(x=>{if(x.m==id)x.out*=k;(x.use||[]).forEach(r=>{if(r[0]==id)r[1]*=k})});
+  S.checks.forEach(c=>(c.rows||[]).forEach(r=>{if(r.m==id){['sys','act','used','diff'].forEach(z=>r[z]=(+r[z]||0)*k);r.u=b}}));
+  m.unit=b;MIG=1}
 function fix(){['mats','prods','orders','buys','exps','waste','preps','checks'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
-  S.mats.forEach(m=>{m.rc=m.rc||[];if(!(m.y>0))m.y=1;m.stock=+m.stock||0;m.cost=+m.cost||0;m.min=+m.min||0});S.prods.forEach(p=>p.rc=p.rc||[])}
+  S.mats.forEach(m=>{m.rc=m.rc||[];if(!(m.y>0))m.y=1;m.stock=+m.stock||0;m.cost=+m.cost||0;m.min=+m.min||0});S.prods.forEach(p=>p.rc=p.rc||[]);S.mats.forEach(legacy);if(MIG){MIG=0;try{save()}catch(e){}}}
 fix();
 /* ---------- định dạng ---------- */
 const fq=(n,d=3)=>(+n||0).toLocaleString('vi-VN',{maximumFractionDigits:d});
@@ -89,9 +102,22 @@ function rowsUI(box,R,src,upd){
     else if(t.dataset.u){const m=mat(r.m);if(m){const dq=cv(r.q,m.unit,r.u);r.u=t.dataset.u;r.q=cv(dq,r.u,m.unit)}draw()}};
   return draw}
 
+/* ---------- tìm kiếm + phân loại ---------- */
+const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
+const GU=[[/cà phê|cafe|coffee|phin|espresso/,'Cà phê'],[/(^|\s)trà|matcha|olong|oolong/,'Trà'],[/sữa|(^|\s)kem|whipping|cream/,'Sữa & kem'],[/đường|siro|syrup|mật ong|sốt|sauce/,'Đường & siro'],[/(^|\s)(dâu|đào|cam|chanh|vải|xoài|chuối|ổi|dưa|nho|táo)|trân châu|thạch|topping|trái cây/,'Trái cây & topping'],[/(^|\s)(ly|nắp|giấy|ống|bọc|túi|hộp|khay|muỗng|thìa)/,'Bao bì'],[/(^|\s)(nước|đá)/,'Nước & đá']];
+const CATS=['Cà phê','Trà','Sữa & kem','Đường & siro','Trái cây & topping','Bao bì','Nước & đá','Khác'];
+const catOf=m=>m.cat||(GU.find(g=>g[0].test(String(m.name||'').toLowerCase()))||[0,'Khác'])[1];
+let kq='',kc='';
+const hit=(n,c)=>(!kc||c==kc)&&(!kq||nz(n).includes(nz(kq)));
+const cats=a=>[...new Set(a)].sort((x,y)=>x.localeCompare(y,'vi'));
+const bar=cs=>`<div class=kbar><input id=ksq type=search placeholder="🔍 Tìm theo tên…" value="${E(kq)}" oninput="kSearch(this.value)" autocomplete=off><div class=kchips>${['',...cs].map(c=>`<button type=button class="${kc==c?'on':''}" data-c="${E(c)}" onclick="kCat(this.dataset.c)">${c?E(c):'Tất cả'}</button>`).join('')}</div></div>`;
+const catIn=(id,v)=>`<label>Phân loại<input id=${id} value="${E(v||'')}" placeholder="VD: Cà phê, Trà, Sữa, Bao bì…" list=ccl></label><datalist id=ccl>${cats([...CATS,...S.mats.map(x=>x.cat).filter(Boolean)]).map(c=>`<option value="${E(c)}">`).join('')}</datalist>`;
+
 /* ================= TAB KHO: 4 BƯỚC ================= */
 let ks='raw';
-window.setKs=k=>{ks=k;tab='stk';open=false;go()};
+window.setKs=k=>{if(k!=ks){kq='';kc=''}ks=k;tab='stk';open=false;go()};
+window.kSearch=v=>{kq=v;const b=document.getElementById('klst');if(b)b.innerHTML=({raw:rawList,prep:prepList,mix:mixList,sum:sumLists}[ks]||rawList)()};
+window.kCat=c=>{kc=c;go()};
 const STEPS=[['raw','1','NL thô','🌿'],['prep','2','Chế biến','🧪'],['mix','3','Pha chế','🍹'],['chk','4','Kiểm kho','📋'],['sum','5','Tổng tồn','📦']];
 V.stk=function(){fix();refreshPrep();
   return `<div class=kst>${STEPS.map(s=>`<button class="${ks==s[0]?'on':''}" onclick="setKs('${s[0]}')"><em>${s[1]}</em><span>${s[3]}</span>${s[2]}</button>`).join('')}</div>`+({raw:vRaw,prep:vPrep,mix:vMix,chk:vChk,sum:vSum}[ks]||vRaw)()};
@@ -100,7 +126,7 @@ const nxt=(k,t)=>`<button class="b knx" onclick="setKs('${k}')">${t} ›</button
 /* ----- ① NL THÔ: bảng SL (bịch/chai/hộp/túi…), tổng lượng (g/kg/ml/lít), giá / đơn vị ----- */
 const PK=['bịch','chai','hộp','túi','gói','lon','thùng','hũ'];
 const hasPk=m=>!!(m.pk&&m.ps>0);
-const slTxt=m=>hasPk(m)?`<b>${fq(m.stock/m.ps,2)}</b> ${E(m.pk)}<small>1 ${E(m.pk)} = ${fq(m.ps)} ${E(ul(m.unit))}</small>`:`<b>${fq(m.stock)}</b> ${E(ul(m.unit))}`;
+const slTxt=m=>hasPk(m)?`<b>${fq(m.stock/m.ps,2)}</b> ${E(m.pk)}<small>1 ${E(m.pk)} = ${fq(m.ps)} ${E(ul(m.unit))}</small>`:(UN[nu(m.unit)]?`<span class=mu>—</span><small>chưa đặt quy cách</small>`:`<b>${fq(m.stock)}</b> ${E(ul(m.unit))}`);
 const totTxt=m=>{const u=nu(m.unit),s=m.stock;
   if(u=='g')return `<b>${fq(s)}</b> g`+(Math.abs(s)>=1000?`<small>≈ ${fq(s/1000,2)} kg</small>`:'');
   if(u=='ml')return `<b>${fq(s)}</b> ml`+(Math.abs(s)>=1000?`<small>≈ ${fq(s/1000,2)} lít</small>`:'');
@@ -112,13 +138,14 @@ const priceTxt=m=>{const u=nu(m.unit);let a=hasPk(m)?`<b>${f(m.cost*m.ps)}đ</b>
 const val=m=>Math.max(0,m.stock)*m.cost;
 const matTable=(L,kind)=>{const tv=sum(L,val)||1,P=kind=='prep';
   return `<div class=rtw><table class=rtb><thead><tr><th>${P?'NL chế biến':'Nguyên liệu thô'}</th><th class=r>${P?'Số mẻ':'SL'}</th><th class=r>Tổng lượng</th><th class=r>Giá / đơn vị</th><th class=r>Giá vốn tồn</th></tr></thead><tbody>${L.map(m=>`<tr class="t ${m.stock<=m.min?'low':''}" onclick="matDet('${m.id}')"><td><div class=rtn><span class=kci>${m.img?`<img src="${m.img}">`:(P?'🧪':'🌿')}</span><span><b>${E(m.name)}</b>${m.stock<=m.min?'<em class=lowb>Sắp hết</em>':''}</span></div></td><td class=r data-l="${P?'Số mẻ':'SL'}">${P?`<b>${fq(m.stock/(m.y||1),2)}</b> mẻ<small>1 mẻ = ${fq(m.y)} ${E(ul(m.unit))}</small>`:slTxt(m)}</td><td class=r data-l="Tổng lượng">${totTxt(m)}</td><td class=r data-l="Giá / đơn vị">${priceTxt(m)}</td><td class=r data-l="Giá vốn tồn"><b>${f(val(m))}đ</b><span class=sb2><i style="width:${Math.max(2,val(m)/tv*100)}%"></i></span></td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng (${L.length} mặt hàng)</td><td></td><td></td><td></td><td class=r><b>${f(sum(L,val))}đ</b></td></tr></tfoot></table></div>`};
-function vRaw(){const L=S.mats.filter(m=>m.kind!='prep');
-  return `<div class=kact><button class="b p" onclick="rawF()">+ Nguyên liệu thô</button><button class=b onclick="buyF()">📥 Nhập hàng</button></div>
-  ${L.length?matTable(L,'raw')+'<p class=mu>Chạm từng dòng để nhập hàng / sửa / xem lịch sử · <span class=red>Đỏ</span> = dưới mức cảnh báo</p>':'<div class=kempty>Chưa có nguyên liệu thô.<br>Bấm <b>+ Nguyên liệu thô</b> để thêm (VD: đường, sữa đặc, trà đen, dâu tây…).</div>'}${nxt('prep','Bước 2: Công thức chế biến')}`}
+const rawList=()=>{const A=S.mats.filter(m=>m.kind!='prep'),L=A.filter(m=>hit(m.name,catOf(m)));
+  return L.length?matTable(L,'raw')+'<p class=mu>Chạm từng dòng để nhập hàng / sửa / xem lịch sử · <span class=red>Đỏ</span> = dưới mức cảnh báo</p>':A.length?'<div class=kempty>Không tìm thấy nguyên liệu phù hợp.</div>':'<div class=kempty>Chưa có nguyên liệu thô.<br>Bấm <b>+ Nguyên liệu thô</b> để thêm (VD: đường, sữa đặc, trà đen, dâu tây…).</div>'};
+function vRaw(){const A=S.mats.filter(m=>m.kind!='prep');
+  return `<div class=kact><button class="b p" onclick="rawF()">+ Nguyên liệu thô</button><button class=b onclick="buyF()">📥 Nhập hàng</button></div>${A.length?bar(cats(A.map(catOf))):''}<div id=klst>${rawList()}</div>${nxt('prep','Bước 2: Công thức chế biến')}`}
 window.rawF=function(id){fix();const m=id?mat(id):null,UL=['g','kg','ml','l','cái','gói','chai','hộp'];let U=m?nu(m.unit):'g';if(!UL.includes(U))UL.push(U);
   const bq=u=>u=='g'||u=='ml'?1000:1,q0=bq(U);
   modal(`<h3>🌿 ${m?'Sửa':'Thêm'} nguyên liệu thô</h3>
-  <label>Tên nguyên liệu<input id=rn value="${E(m?m.name:'')}" placeholder="VD: Đường, Sữa đặc, Trà đen…"></label>
+  <label>Tên nguyên liệu<input id=rn value="${E(m?m.name:'')}" placeholder="VD: Đường, Sữa đặc, Trà đen…"></label>${catIn('rcat',m&&m.cat)}
   <label>Đơn vị tính</label><div class="us wide" id=ru>${UL.map(u=>`<button type=button data-u="${E(u)}" class="${u==U?'on':''}">${E(ul(u))}</button>`).join('')}</div>
   <div class=stp><b>📦</b>Quy cách đóng gói (tùy chọn)</div><div class="us wide" id=rpk><button type=button data-p="" class="${m&&hasPk(m)?'':'on'}">Không</button>${PK.map(x=>`<button type=button data-p="${x}" class="${m&&hasPk(m)&&m.pk==x?'on':''}">${x}</button>`).join('')}</div>
   <div class=pkb id=rpb style="${m&&hasPk(m)?'':'display:none'}"><label><span id=rpn>1 ${E(m&&m.pk||'')}</span> chứa<div class=rq><input id=rps type=number value="${m&&m.ps?+(+m.ps).toFixed(4):''}" placeholder="VD: 1.000"><span class=ru2>${E(ul(U))}</span></div></label></div>
@@ -135,7 +162,7 @@ window.rawF=function(id){fix();const m=id?mat(id):null,UL=['g','kg','ml','l','c�
   g('#rpk').onclick=e=>{const p=e.target.dataset.p;if(p==null)return;PKS=p;md.querySelectorAll('#rpk button').forEach(b=>b.classList.toggle('on',b.dataset.p==p));g('#rpb').style.display=p?'':'none';g('#rpn').textContent='1 '+p;if(p&&!(+g('#rps').value))g('#rps').value=bq(U)>1?1000:1;upd()};
   md.addEventListener('input',upd);
   g('#rsv').onclick=()=>{const n=g('#rn').value.trim();if(!n)return alert('Nhập tên nguyên liệu');const q=+g('#rq').value||0,p=+g('#rp').value||0,c=q>0?p/q:0;
-    const ps=+g('#rps').value||0,v={name:n,stock:+g('#rk').value||0,cost:c,min:+g('#rm').value||0,pk:PKS&&ps>0?PKS:'',ps:PKS&&ps>0?ps:0};
+    const ps=+g('#rps').value||0,v={name:n,cat:g('#rcat').value.trim(),stock:+g('#rk').value||0,cost:c,min:+g('#rm').value||0,pk:PKS&&ps>0?PKS:'',ps:PKS&&ps>0?ps:0};
     if(m){if(nu(m.unit)!=U)reUnit(m,U);Object.assign(m,v)}else S.mats.push({id:uid(),kind:'raw',unit:U,y:1,rc:[],img:'',...v});
     refreshPrep();save();cm();go()};
   if(m)g('#rdel').onclick=()=>delMat(id);upd()};
@@ -151,19 +178,17 @@ window.matDet=function(id){const m=mat(id);if(!m)return;const P=m.kind=='prep',b
   <div class=row>${P?`<button class="b p" onclick="cm();prepRun('${id}')">🧪 Chế biến</button>`:`<button class="b p" onclick="cm();buyF('${id}')">📥 Nhập</button>`}<button class=b onclick="cm();wasteF('${id}')">🗑 Hao hụt</button><button class=b onclick="cm();${P?'prepEd':'rawF'}('${id}')">✎ Sửa</button></div><div class=row><button class="b p" onclick=cm()>Đóng</button></div>`)};
 
 /* ----- ② CÔNG THỨC CHẾ BIẾN ----- */
-function vPrep(){const L=S.mats.filter(m=>m.kind=='prep'),H=S.preps.slice(-8).reverse();
-  return `<div class=kact><button class="b p" onclick="prepEd()">+ Công thức chế biến</button></div>
-  <div class=klist>${L.map(m=>{const c=sum(m.rc,r=>r.q*(mat(r.m)?.cost||0));return `<div class=kc2><div class=kch onclick="matDet('${m.id}')"><b>🧪 ${E(m.name)}</b><span class="kcs ${m.stock<=m.min?'red':''}">${fq(m.stock)}<small>${E(ul(m.unit))}</small></span></div>
-    <small class=mu>1 mẻ: ${rcTxt(m)||'<i>chưa có công thức</i>'} → <b>ra ${fq(m.y)} ${E(ul(m.unit))}</b></small>
-    <div class=kcm><span>Cost / mẻ<b>${f(c)}đ</b></span><span>Cost / đơn vị<b>${per(m)}</b></span></div>
-    <div class=kact><button class="b p kbig2" onclick="prepRun('${m.id}')">🧪 Chế biến</button><button class=b onclick="prepEd('${m.id}')">✎ Sửa</button></div></div>`}).join('')||'<div class=kempty>Chưa có công thức chế biến.<br>VD: <b>Cốt trà dâu</b> = Dâu 500 g + Đường 200 g + Nước 1 lít → ra 1,5 lít.</div>'}</div>
+const prepList=()=>{const A=S.mats.filter(m=>m.kind=='prep'),L=A.filter(m=>hit(m.name,catOf(m)));
+  return L.length?`<div class=pbg>${L.map(m=>{const c=sum(m.rc,r=>r.q*(mat(r.m)?.cost||0));return `<button type=button class=pbn onclick="prepRun('${m.id}')" data-hold="prepEd('${m.id}')"><span class=pbi>🧪</span><b>${E(m.name)}</b><small>1 mẻ → ${fq(m.y)} ${E(ul(m.unit))}</small><span class=pbc>${f(c)}đ / mẻ</span><span class="pbs ${m.stock<=m.min?'red':''}">Tồn ${fq(m.stock)} ${E(ul(m.unit))}</span></button>`}).join('')}</div><p class=mu style=margin-top:8px>👆 Chạm để chế biến · <b>ấn giữ</b> để sửa công thức</p>`:A.length?'<div class=kempty>Không tìm thấy công thức phù hợp.</div>':'<div class=kempty>Chưa có công thức chế biến.<br>VD: <b>Cốt trà dâu</b> = Dâu 500 g + Đường 200 g + Nước 1 lít → ra 1,5 lít.</div>'};
+function vPrep(){const A=S.mats.filter(m=>m.kind=='prep'),H=S.preps.slice(-8).reverse();
+  return `<div class=kact><button class="b p" onclick="prepEd()">+ Công thức chế biến</button></div>${A.length?bar(cats(A.map(catOf))):''}<div id=klst>${prepList()}</div>
   ${H.length?`<h3 class=kh>Chế biến gần đây</h3><div class=card><table>${H.map(x=>{const m=mat(x.m);return `<tr><td>${DT(x.t)}</td><td>${E(m?m.name:'?')}</td><td class=r>${fq(x.b)} mẻ → ${fq(x.out)} ${E(m?ul(m.unit):'')}</td><td class=r>${f(x.c)}đ</td></tr>`}).join('')}</table></div>`:''}${nxt('mix','Bước 3: Công thức pha chế')}`}
 window.prepEd=function(id){fix();const raws=S.mats.filter(x=>x.kind!='prep'&&x.id!=id);if(!raws.length){alert('Chưa có nguyên liệu thô — thêm ở bước ① trước.');return setKs('raw')}
   const m=id?mat(id):null,R=(m?m.rc:[]).filter(r=>mat(r.m)).map(r=>({...r})),OU=['g','kg','ml','l'];let UO=m?nu(m.unit):'g';if(!OU.includes(UO))OU.push(UO);
   modal(`<h3>🧪 ${m?'Sửa':'Tạo'} công thức chế biến</h3>
   <div class=stp><b>1</b>Nguyên liệu thô đầu vào (1 mẻ)</div><div id=kr></div><button type=button class="b s kadd" id=ka>+ Thêm nguyên liệu thô</button>
   <div class=stp><b>2</b>Nguyên liệu chế biến (đầu ra)</div>
-  <label>Tên nguyên liệu chế biến<input id=kn value="${E(m?m.name:'')}" placeholder="VD: Cốt trà dâu, Sữa pha sẵn…" list=kdl><datalist id=kdl>${S.mats.filter(x=>x.kind=='prep').map(x=>`<option value="${E(x.name)}">`).join('')}</datalist></label>
+  <label>Tên nguyên liệu chế biến<input id=kn value="${E(m?m.name:'')}" placeholder="VD: Cốt trà dâu, Sữa pha sẵn…" list=kdl><datalist id=kdl>${S.mats.filter(x=>x.kind=='prep').map(x=>`<option value="${E(x.name)}">`).join('')}</datalist></label>${catIn('kcat',m&&m.cat)}
   <label>Thu được bao nhiêu (1 mẻ)</label><div class=rq><input id=ky type=number value="${m?+(+m.y).toFixed(4):''}" placeholder="Số lượng"><div class=us id=ku>${OU.map(u=>`<button type=button data-u="${E(u)}" class="${u==UO?'on':''}">${E(ul(u))}</button>`).join('')}</div></div>
   <div class=stp><b>3</b>Tổng giá cost</div><div class="card ksum" id=ks></div>
   <div class=row>${m?'<button class="b d" id=kdel>Xóa</button>':''}<button class=b onclick=cm()>Hủy</button><button class="b p" id=ksv>💾 Lưu công thức</button></div>`);
@@ -178,8 +203,8 @@ window.prepEd=function(id){fix();const raws=S.mats.filter(x=>x.kind!='prep'&&x.i
   g('#ksv').onclick=()=>{const n=g('#kn').value.trim(),y=+g('#ky').value||0,rc=R.filter(r=>r.q>0&&mat(r.m)).map(r=>({m:r.m,q:r.q,u:r.u}));
     if(!rc.length)return alert('Thêm ít nhất 1 nguyên liệu thô và nhập số lượng');if(!n)return alert('Nhập tên nguyên liệu chế biến');if(y<=0)return alert('Nhập khối lượng / thể tích thu được');
     const c=sum(rc,r=>r.q*mat(r.m).cost);let x=m||S.mats.find(z=>z.kind=='prep'&&eqn(z.name)==eqn(n));
-    if(x){if(nu(x.unit)!=UO)reUnit(x,UO);Object.assign(x,{name:n,kind:'prep',y,rc});if(x.stock<=0)x.cost=c/y}
-    else{x={id:uid(),name:n,kind:'prep',unit:UO,stock:0,cost:c/y,min:0,y,rc,img:''};S.mats.push(x)}
+    if(x){if(nu(x.unit)!=UO)reUnit(x,UO);Object.assign(x,{name:n,cat:g('#kcat').value.trim(),kind:'prep',y,rc});if(x.stock<=0)x.cost=c/y}
+    else{x={id:uid(),name:n,cat:g('#kcat').value.trim(),kind:'prep',unit:UO,stock:0,cost:c/y,min:0,y,rc,img:''};S.mats.push(x)}
     save();cm();go();if(!m&&confirm('Đã lưu công thức "'+n+'".\nChế biến mẻ đầu tiên ngay?'))prepRun(x.id)};
   if(m)g('#kdel').onclick=()=>delMat(id);
   if(!R.length)R.push({m:raws[0].id,q:0});draw()};
@@ -187,7 +212,7 @@ window.prepEd=function(id){fix();const raws=S.mats.filter(x=>x.kind!='prep'&&x.i
 window.prepRun=function(id){fix();const m=mat(id);if(!m)return;if(!m.rc.length)return prepEd(id);
   const U=ul(m.unit),users=S.prods.filter(p=>p.rc.some(r=>r.m==id&&r.q>0));
   modal(`<h3>🧪 Chế biến: ${E(m.name)}</h3><p class=mu>Công thức đã lưu: 1 mẻ ra <b>${fq(m.y)} ${E(U)}</b> · tồn hiện có ${fq(m.stock)} ${E(U)}</p>
-  <div class=pr2><label>Số mẻ<div class=stepper><button type=button data-d=-1>−</button><input id=kb type=number value=1><button type=button data-d=1>+</button></div></label><label>Hoặc muốn ra (${E(U)})<input id=ko type=number value="${+(+m.y).toFixed(4)}"></label></div>
+  <div class=pr2><label>Đầu ra muốn có (${E(U)})<input id=ko type=number value="${+(+m.y).toFixed(4)}"></label><label>Tương ứng số mẻ<div class=stepper><button type=button data-d=-1>−</button><input id=kb type=number value=1><button type=button data-d=1>+</button></div></label></div>
   <div id=kt></div><div class="card ksum" id=kss></div><div class=row><button class=b onclick=cm()>Hủy</button><button class="b p" id=kgo>✅ Xác nhận chế biến</button></div>`);
   const md=M(),ib=md.querySelector('#kb'),io=md.querySelector('#ko');
   const upd=()=>{const b=Math.max(0,+ib.value||0);let c=0,lack=false;
@@ -207,9 +232,9 @@ window.prepRun=function(id){fix();const m=mat(id);if(!m)return;if(!m.rc.length)r
 window.prepF=id=>id?prepRun(id):setKs('prep');
 
 /* ----- ③ CÔNG THỨC PHA CHẾ ----- */
+const mixList=()=>`<div class=klist>${S.prods.filter(p=>hit(p.name,p.cat||'Khác')).map(p=>{const c=cost(p),pr=p.price;return `<div class=kc onclick="mixEd('${p.id}')"><div class=kci>${th(p,'p','sm')}</div><div class=kcb><b>${E(p.name)}</b><small>${p.rc.length?p.rc.map(r=>{const m=mat(r.m);if(!m)return'';const u=ru(r,m);return E(m.name)+' '+fq(cv(r.q,m.unit,u))+ul(u)}).filter(Boolean).join(' + '):'<span class=red>Chưa có công thức — chạm để thêm</span>'}</small></div><div class=kcs>${f(c)}đ<small>lãi ${pr?Math.round((pr-c)/pr*100):0}%</small></div></div>`}).join('')||(S.prods.length?'<div class=kempty>Không tìm thấy món phù hợp.</div>':'<div class=kempty>Chưa có món. Thêm món ở tab <b>Món</b> trước.</div>')}</div>`;
 function vMix(){
-  return `<div class=kact><button class="b p" onclick="mixEd()">+ Công thức pha chế</button><button class=b onclick="tab='prd';go()">☕ Sản phẩm món</button></div>
-  <div class=klist>${S.prods.map(p=>{const c=cost(p),pr=p.price;return `<div class=kc onclick="mixEd('${p.id}')"><div class=kci>${th(p,'p','sm')}</div><div class=kcb><b>${E(p.name)}</b><small>${p.rc.length?p.rc.map(r=>{const m=mat(r.m);if(!m)return'';const u=ru(r,m);return E(m.name)+' '+fq(cv(r.q,m.unit,u))+ul(u)}).filter(Boolean).join(' + '):'<span class=red>Chưa có công thức — chạm để thêm</span>'}</small></div><div class=kcs>${f(c)}đ<small>lãi ${pr?Math.round((pr-c)/pr*100):0}%</small></div></div>`}).join('')||'<div class=kempty>Chưa có món. Thêm món ở tab <b>Món</b> trước.</div>'}</div>${nxt('chk','Bước 4: Kiểm kho')}`}
+  return `<div class=kact><button class="b p" onclick="mixEd()">+ Công thức pha chế</button><button class=b onclick="tab='prd';go()">☕ Sản phẩm món</button></div>${S.prods.length?bar(cats(S.prods.map(p=>p.cat||'Khác'))):''}<div id=klst>${mixList()}</div>${nxt('chk','Bước 4: Kiểm kho')}`}
 window.mixEd=function(pid){fix();if(!S.prods.length)return alert('Chưa có sản phẩm. Thêm món ở tab Món trước.');if(!S.mats.length){alert('Chưa có nguyên liệu — thêm ở bước ① trước.');return setKs('raw')}
   let p=prod(pid)||S.prods.find(x=>!x.rc.length)||S.prods[0],R=[],draw;
   const src=sel=>{const P=S.mats.filter(m=>m.kind=='prep'),W=S.mats.filter(m=>m.kind!='prep'),o=x=>`<option value="${x.id}"${x.id==sel?' selected':''}>${E(x.name)} (${E(ul(x.unit))})</option>`;
@@ -292,7 +317,7 @@ window.bill=function(o,fresh){const k=S.orders.indexOf(o),g=sum(o.items,i=>i.cos
   ${o.disc?`<div class=li><span>Giảm giá</span><b>-${f(o.disc)}</b></div>`:''}<div class="row sp"><b>TỔNG</b><span class=tot>${f(o.total)}đ</span></div><p class=mu>${o.pay}</p><p style="text-align:center" class=mu>Cảm ơn quý khách!</p></div>
   <p class="mu np bhint">👆 Chạm vào món để xem hình & công thức pha chế</p>
   ${fresh?'':`<div class="card np" style="margin-top:10px"><div class="row sp"><span>Giá vốn</span><b>${f(g)}</b></div><div class="row sp"><span>Lãi gộp</span><b class=gr>${f(o.total-g)}</b></div></div>`}
-  ${o.done?`<p class="mu np" style="text-align:center">✅ Đã trả món lúc ${DT(o.done)}</p><div class="row np"><button class=b onclick="unserveOrder(${k})">↩ Hoàn tác (về Chờ trả)</button></div>`:`<div class="row np"><button class="b p kbig" onclick="serveOrder(${k})">✅ Trả món</button></div>`}
+  ${o.done?`<p class="mu np" style="text-align:center">✅ Đã trả món lúc ${DT(o.done)}</p><div class="row np"><button class=b onclick="unserveOrder(${k})">↩ Hoàn tác (về Chờ trả)</button></div>`:`<div class=np>${swipe(k)}</div>`}
   <div class=row>${fresh?'':`<button class="b d" onclick="delOrder(${k})">Xóa đơn</button>`}<button class=b onclick=print()>In bill</button><button class="b p" onclick=cm()>Đóng</button></div>`)};
 window.billItem=function(k,j){const o=S.orders[k],i=o&&o.items[j];if(!i)return;const p=pOf(i)||{name:i.n},rc=i.rc&&i.rc.length?i.rc:(p.rc||[]).map(r=>[r.m,r.q,r.u]);
   modal(`<div class=bv><div class=bvs>SAUCOP</div>${big3(p)}<h2>${E(i.n)}</h2><div class=bvp>${f(i.price)}đ${i.q>1?' × '+i.q:''}</div></div>
@@ -311,6 +336,11 @@ function invData(){const R=S.mats.filter(m=>m.kind!='prep'),P=S.mats.filter(m=>m
 const donut=parts=>{const t=sum(parts,x=>x.v);let acc=0;const seg=t>0?parts.map(x=>{const s=acc/t*360,e=(acc+=x.v)/t*360;return `${x.c} ${s}deg ${Math.max(s,e-1)}deg,#fff ${Math.max(s,e-1)}deg ${e}deg`}).join(','):'#ece8d2 0 360deg';
   return `<div class=dn style="background:conic-gradient(${seg})"><div><small>Tổng giá vốn</small><b>${f(t)}đ</b></div></div><div class=dnl>${parts.map(x=>`<div><i style="background:${x.c}"></i><span>${x.l}</span><b>${f(x.v)}đ</b><small>${t?fq(x.v/t*100,1):0}%</small></div>`).join('')}</div>`};
 const spTabs=()=>`<div class=tabs>${Object.keys(SPL).map(k=>`<button class="b s ${sp==k?'on':''}" onclick="setSp('${k}')">${SPL[k]}</button>`).join('')}</div>`;
+const sumLists=d=>{d=d||invData();const R2=d.R.filter(m=>hit(m.name,catOf(m))),P2=d.P.filter(m=>hit(m.name,catOf(m))),E2=d.ex.filter(x=>hit(x.p.name,x.p.cat||'Khác'));
+  return `  <div class=svs><h3>🌿 Nguyên liệu thô</h3><span>${f(d.rv)}đ</span></div>${R2.length?matTable(R2,'raw'):'<p class=mu>Chưa có nguyên liệu thô.</p>'}
+  <div class=svs><h3>🧪 Nguyên liệu chế biến</h3><span>${f(d.pv)}đ</span></div>${P2.length?matTable(P2,'prep'):'<p class=mu>Chưa có nguyên liệu chế biến.</p>'}
+  <div class=svs><h3>🍹 Số sản phẩm dự kiến</h3><span>${f(d.ea)} / ${f(d.eb)} ly</span></div>
+  <div class=rtw><table class=rtb><thead><tr><th>Món</th><th class=r>Giá cost</th><th class=r>Theo NL chế biến</th><th class=r>Theo NL thô</th><th class=r>Giá vốn dự kiến</th></tr></thead><tbody>${E2.map(x=>`<tr class=t onclick="prodDet('${x.p.id}')"><td><b>${E(x.p.name)}</b></td>${x.has?`<td class=r data-l="Giá cost"><b>${f(x.c)}đ</b></td><td class=r data-l="Theo NL chế biến"><b>${f(x.a)}</b> ly</td><td class=r data-l="Theo NL thô"><b>${f(x.b)}</b> ly</td><td class=r data-l="Giá vốn dự kiến"><b>${f(x.a*x.c)}đ</b></td>`:`<td class="r red" colspan=4>Chưa có công thức pha chế</td>`}</tr>`).join('')}</tbody><tfoot><tr><td>Tổng</td><td></td><td class=r><b>${f(d.ea)}</b> ly</td><td class=r><b>${f(d.eb)}</b> ly</td><td class=r><b>${f(d.ec)}đ</b></td></tr></tfoot></table></div>`};
 function vSum(){const d=invData(),WM={};d.W.forEach(w=>{const x=WM[w.m]=WM[w.m]||{q:0,c:0,n:0,ck:0};x.q+=w.q;x.c+=w.c;x.n++;if(w.why=='Kiểm kho')x.ck+=w.c});
   const WL=Object.entries(WM).sort((a,b)=>b[1].c-a[1].c),wck=sum(d.W.filter(w=>w.why=='Kiểm kho'),w=>w.c),wmx=WL.length?WL[0][1].c||1:1;
   return `<div class=svh><div><h2>📦 Tổng tồn kho</h2><small class=mu>Cập nhật ${DT(Date.now())}</small></div><button class="b s" onclick="print()">🖨 In</button></div>
@@ -325,10 +355,7 @@ function vSum(){const d=invData(),WM={};d.W.forEach(w=>{const x=WM[w.m]=WM[w.m]|
     <div class="svc ${d.low?'bad':''}"><small>⚠ Sắp hết</small><b>${d.low}</b><span>mặt hàng dưới mức cảnh báo</span></div>
     <div class=svc><small>💵 Doanh thu dự kiến</small><b>${f(d.er)}đ</b><span>lãi ≈ ${f(d.er-d.ec)}đ</span></div>
   </div>
-  <div class=svs><h3>🌿 Nguyên liệu thô</h3><span>${f(d.rv)}đ</span></div>${d.R.length?matTable(d.R,'raw'):'<p class=mu>Chưa có nguyên liệu thô.</p>'}
-  <div class=svs><h3>🧪 Nguyên liệu chế biến</h3><span>${f(d.pv)}đ</span></div>${d.P.length?matTable(d.P,'prep'):'<p class=mu>Chưa có nguyên liệu chế biến.</p>'}
-  <div class=svs><h3>🍹 Số sản phẩm dự kiến</h3><span>${f(d.ea)} / ${f(d.eb)} ly</span></div>
-  <div class=rtw><table class=rtb><thead><tr><th>Món</th><th class=r>Giá cost</th><th class=r>Theo NL chế biến</th><th class=r>Theo NL thô</th><th class=r>Giá vốn dự kiến</th></tr></thead><tbody>${d.ex.map(x=>`<tr class=t onclick="prodDet('${x.p.id}')"><td><b>${E(x.p.name)}</b></td>${x.has?`<td class=r data-l="Giá cost"><b>${f(x.c)}đ</b></td><td class=r data-l="Theo NL chế biến"><b>${f(x.a)}</b> ly</td><td class=r data-l="Theo NL thô"><b>${f(x.b)}</b> ly</td><td class=r data-l="Giá vốn dự kiến"><b>${f(x.a*x.c)}đ</b></td>`:`<td class="r red" colspan=4>Chưa có công thức pha chế</td>`}</tr>`).join('')}</tbody><tfoot><tr><td>Tổng</td><td></td><td class=r><b>${f(d.ea)}</b> ly</td><td class=r><b>${f(d.eb)}</b> ly</td><td class=r><b>${f(d.ec)}đ</b></td></tr></tfoot></table></div>
+  ${bar(cats([...d.R.map(catOf),...d.P.map(catOf)]))}<div id=klst>${sumLists(d)}</div>
   <p class=mu>Mỗi món tính riêng từ tồn hiện có; các món dùng chung nguyên liệu nên không cộng dồn được hết cùng lúc.</p>
   <div class=svs><h3>🗑 Hao hụt</h3><span>${f(d.wv)}đ</span></div>${spTabs()}
   ${WL.length?`<div class=rtw><table class=rtb><thead><tr><th>Nguyên liệu</th><th class=r>Số lần</th><th class=r>Số lượng hao</th><th class=r>Chi phí hao hụt</th></tr></thead><tbody>${WL.map(([id,x])=>{const m=mat(id);return `<tr><td><b>${E(m?m.name:'(đã xóa)')}</b></td><td class=r data-l="Số lần">${x.n}</td><td class=r data-l="Số lượng hao"><b>${m?fq(x.q):''}</b> ${m?E(ul(m.unit)):''}</td><td class=r data-l="Chi phí"><b class=red>${f(x.c)}đ</b><span class=sb2 style="--c:#c0392b"><i style="width:${Math.max(2,x.c/wmx*100)}%"></i></span></td></tr>`}).join('')}</tbody><tfoot><tr><td>Tổng</td><td class=r>${d.W.length}</td><td></td><td class=r><b>${f(d.wv)}đ</b></td></tr></tfoot></table></div><p class=mu>Trong đó từ kiểm kho: <b>${f(wck)}đ</b> · hao hụt lẻ (đổ, hỏng…): <b>${f(d.wv-wck)}đ</b></p>`:'<p class=mu>Chưa có hao hụt trong kỳ này.</p>'}
@@ -359,19 +386,55 @@ function vStats(){const c=calc(),M={},WM={},EM={};
   <div class=kact style="margin-top:10px"><button class=b onclick="setKs('sum')">📦 Xem tổng tồn kho</button></div>`}
 const rep0=V.rep;V.rep=function(){return rep0()+vStats()};
 
-/* ================= TAB ĐƠN: xếp theo thời gian tạo (cũ trên, mới dưới) · Chờ trả / Đã trả ================= */
+/* ================= TAB ĐƠN: xếp theo thời gian tạo (cũ trên, mới dưới) · quẹt phải để trả món · ấn giữ để xem bill ================= */
 let os='wait';
 window.setOs=k=>{os=k;go()};
 window.serveOrder=k=>{const o=S.orders[k];if(!o)return;o.done=Date.now();save();cm();os='wait';go()};
-window.unserveOrder=k=>{const o=S.orders[k];if(!o)return;delete o.done;save();cm();go()};
+window.unserveOrder=k=>{const o=S.orders[k];if(!o||!confirm('Đưa đơn này về "Chờ trả"?'))return;delete o.done;save();cm();go()};
+const swipe=k=>`<div class=sw data-k=${k}><div class=swf></div><span class=swt>Quẹt sang phải để trả món</span><div class=swk>➜</div></div>`;
 V.ord=function(){fix();const all=S.orders.slice().sort((a,b)=>a.t-b.t),W=all.filter(o=>!o.done),R=all.filter(o=>o.done),L=os=='done'?R:W;
   let d='',h='';
-  L.forEach((o,n)=>{const day=D(o.t);if(day!=d){d=day;const dl=L.filter(x=>D(x.t)==day);h+=`<div class="row sp" style="margin-top:14px"><b>${day}</b><span class=mu>${dl.length} đơn · ${f(sum(dl,x=>x.total))}đ</span></div>`}
+  L.forEach(o=>{const day=D(o.t);if(day!=d){d=day;const dl=L.filter(x=>D(x.t)==day);h+=`<div class="row sp" style="margin-top:14px"><b>${day}</b><span class=mu>${dl.length} đơn · ${f(sum(dl,x=>x.total))}đ</span></div>`}
     const k=S.orders.indexOf(o);
-    h+=`<div class="card ordc"><div class="row sp ordt" onclick="bill(S.orders[${k}])"><span><b>#${k+1}</b> · ${T(o.t)}${o.done?' · <small class=mu>trả '+T(o.done)+'</small>':''}<br><small class=mu>${E(o.items.map(i=>i.n+' x'+i.q).join(', ')).slice(0,70)}</small></span><b>${f(o.total)}</b></div>
-    <div class=row style="margin-top:8px">${o.done?`<button class=b onclick="unserveOrder(${k})">↩ Hoàn tác</button>`:`<button class="b p" onclick="serveOrder(${k})">✅ Trả món</button>`}<button class=b onclick="bill(S.orders[${k}])">🧾 Xem bill</button></div></div>`});
-  return `<div class=tabs><button class="b s ${os=='wait'?'on':''}" onclick="setOs('wait')">⏳ Chờ trả (${W.length})</button><button class="b s ${os=='done'?'on':''}" onclick="setOs('done')">✅ Đã trả (${R.length})</button></div>`+
-    (h||`<p class=mu>${os=='done'?'Chưa có đơn nào đã trả.':'Không có đơn nào đang chờ trả.'}</p>`)};
+    h+=`<div class="card ordc"><div class="row sp ordt" data-hold="bill(S.orders[${k}])"><span><b>#${k+1}</b> · ${T(o.t)}${o.done?' · <small class=mu>trả '+T(o.done)+'</small>':''}<br><small class=mu>${E(o.items.map(i=>i.n+' x'+i.q).join(', ')).slice(0,70)}</small></span><b>${f(o.total)}</b></div>
+    ${o.done?`<div class="row sp ordf"><span class=gr>✅ Đã trả món</span><button class="b s" onclick="unserveOrder(${k})">↩ Hoàn tác</button></div>`:swipe(k)}</div>`});
+  return `<div class=tabs><button class="b s ${os=='wait'?'on':''}" onclick="setOs('wait')">⏳ Chờ trả (${W.length})</button><button class="b s ${os=='done'?'on':''}" onclick="setOs('done')">✅ Đã trả (${R.length})</button></div><p class=mu style=margin:0>👆 Ấn giữ một đơn để xem bill${os=='wait'?' · quẹt ➜ sang phải để trả món':''}</p>`+
+    (h||`<p class=mu style=margin-top:14px>${os=='done'?'Chưa có đơn nào đã trả.':'Không có đơn nào đang chờ trả.'}</p>`)};
+
+/* ================= BÁN HÀNG: ấn giữ để nhập số lượng nhiều ================= */
+/* tìm id món từ thẻ món (.pc) hoặc nút số lượng trong giỏ (.q) — không phụ thuộc cách theme.js/mobile.js vẽ lại thẻ */
+const holdOf=t=>{const el=t.closest('[data-hold]');if(el)return el.dataset.hold;
+  const pc=t.closest('.pc');if(pc){const m=/add\('([^']+)'\)/.exec(pc.getAttribute('onclick')||'');if(m)return "qtyF('"+m[1]+"')"}
+  const q=t.closest('.q');if(q){const m=/qty\('([^']+)'/.exec(q.innerHTML);if(m)return "qtyF('"+m[1]+"',1)"}return ''};
+window.qtyF=(id,set)=>{const p=prod(id);if(!p)return;const x=C.find(c=>c.id==id),cur=x?x.q:0;
+  modal(`<h3>${E(p.name)}</h3><p class=mu>${set?'Đặt số lượng trong giỏ (đang có '+cur+' ly)':'Thêm vào giỏ bao nhiêu ly?'}</p>
+  <div class=stepper><button type=button data-d=-1>−</button><input id=qn type=number value="${set?cur:1}"><button type=button data-d=1>+</button></div>
+  <div class=kchips style="margin:10px 0">${[1,2,3,5,10,20,50].map(n=>`<button type=button data-n=${n}>${n}</button>`).join('')}</div>
+  <div class=row><button class=b onclick=cm()>Hủy</button><button class="b p" id=qok>${set?'Cập nhật':'Thêm vào giỏ'}</button></div>`);
+  const md=M(),i=md.querySelector('#qn');
+  md.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{i.value=Math.max(0,Math.floor((+i.value||0)+ +b.dataset.d))});
+  md.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{i.value=+b.dataset.n});
+  md.querySelector('#qok').onclick=()=>{const n=Math.max(0,Math.floor(+i.value||0));
+    if(set){C=C.filter(c=>c.id!=id);if(n>0)C.push({id,q:n})}else if(n>0){const y=C.find(c=>c.id==id);y?y.q+=n:C.push({id,q:n})}
+    if(!C.length)open=false;cm();go()}};
+
+/* ================= ẤN GIỮ (data-hold) · giữ nút +/− để tăng nhanh · quẹt ➜ để xác nhận ================= */
+let lpT=null,rpT=null,rpI=null,lpF=false,lx=0,ly=0;
+const lpStop=()=>{clearTimeout(lpT);clearTimeout(rpT);clearInterval(rpI)};
+document.addEventListener('pointerdown',e=>{const t=e.target;if(!t.closest)return;lpStop();lpF=false;lx=e.clientX;ly=e.clientY;
+  const hc=holdOf(t),st=t.closest('.stepper button');
+  if(hc)lpT=setTimeout(()=>{lpF=true;if(navigator.vibrate)navigator.vibrate(25);try{new Function(hc)()}catch(x){console.error(x)}},500);
+  if(st)rpT=setTimeout(()=>{lpF=true;let n=0;rpI=setInterval(()=>{st.click();if(++n>15)st.click()},100)},450)},true);
+document.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-lx)>10||Math.abs(e.clientY-ly)>10)clearTimeout(lpT)},true);
+['pointerup','pointercancel'].forEach(v=>document.addEventListener(v,()=>{lpStop();setTimeout(()=>{lpF=false},350)},true));
+document.addEventListener('click',e=>{if(lpF&&e.isTrusted){e.stopPropagation();e.preventDefault();lpF=false}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-hold],.pc,.q,.stepper button,.swk'))e.preventDefault()});
+document.addEventListener('pointerdown',e=>{const kn=e.target.closest&&e.target.closest('.swk');if(!kn)return;const tr=kn.parentNode,max=tr.clientWidth-kn.offsetWidth-6;let x0=e.clientX,dx=0;
+  try{kn.setPointerCapture(e.pointerId)}catch(x){}kn.style.transition='none';
+  const mv=ev=>{dx=Math.max(0,Math.min(max,ev.clientX-x0));kn.style.transform='translateX('+dx+'px)';tr.style.setProperty('--p',max?dx/max:0)};
+  const up=()=>{kn.removeEventListener('pointermove',mv);kn.removeEventListener('pointerup',up);kn.removeEventListener('pointercancel',up);kn.style.transition='';
+    if(dx>=max*.85){kn.style.transform='translateX('+max+'px)';tr.style.setProperty('--p',1);tr.classList.add('ok');setTimeout(()=>serveOrder(+tr.dataset.k),180)}else{kn.style.transform='';tr.style.setProperty('--p',0)}};
+  kn.addEventListener('pointermove',mv);kn.addEventListener('pointerup',up);kn.addEventListener('pointercancel',up)});
 
 go();
 })();
