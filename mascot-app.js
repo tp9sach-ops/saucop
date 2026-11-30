@@ -4,7 +4,7 @@
 (function(){
 if(!window.THREE||!THREE.GLTFLoader)return;
 try{if(localStorage.scMasOff==='1')return}catch(e){}
-const T=THREE,PATH='khachhang/mascot.glb?v=3';
+const T=THREE,PATH='khachhang/mascot.glb?v=4';
 const css=document.createElement('style');
 css.textContent='#mas{position:fixed;left:2px;bottom:calc(128px + env(safe-area-inset-bottom));width:96px;height:132px;z-index:5;touch-action:manipulation;transition:transform .3s,opacity .3s;opacity:0;pointer-events:none}'
 +'#mas.on{opacity:1;pointer-events:auto}#mas canvas{width:100%;height:100%;display:block}'
