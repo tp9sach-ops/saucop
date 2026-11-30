@@ -26,7 +26,7 @@ const Mas=(()=>{
     try{const ec=document.createElement('canvas');ec.width=256;ec.height=128;const x=ec.getContext('2d'),g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#fff');g.addColorStop(.6,'#efe6cf');g.addColorStop(1,'#b89a6a');x.fillStyle=g;x.fillRect(0,0,256,128);x.fillStyle='rgba(255,255,255,.95)';x.fillRect(30,18,46,56);x.fillRect(150,12,70,40);
       const et=new T.CanvasTexture(ec);et.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(R);S.environment=pm.fromEquirectangular(et).texture;pm.dispose()}catch(e){}
     S.add(new T.HemisphereLight(0xffffff,0xd9b88a,.75));const d=new T.DirectionalLight(0xffffff,1.1);d.position.set(2,4,3.5);S.add(d);const f=new T.DirectionalLight(0xffe2b8,.5);f.position.set(-3,1,2);S.add(f);
-    new T.GLTFLoader().load('mascot.glb?v=3',g=>{
+    new T.GLTFLoader().load('mascot.glb?v=4',g=>{
       const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh)o.frustumCulled=false});S.add(m);
       mix=new T.AnimationMixer(m);g.animations.forEach(a=>acts[a.name]=mix.clipAction(a));
       mix.addEventListener('finished',e=>{if(e.action===cur&&cur!==acts.Idle)play('Idle')});
