@@ -3,16 +3,21 @@
    Bước công thức: chuỗi hoặc {t:'…',min:phút}. Số trong { } (vd {50 g}) tự nhân theo số mẻ / số ly, riêng {85 °C} thì không nhân. */
 (function(){
 const {ln,catOf,fq,fc,ul,nu,cv,dU,ru,eqn,UN}=K;
-const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
+const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
 const sn=n=>String(+(+n).toFixed(3)).replace('.',',');
 const BR=/(\{[^}]*\})/;
+/* bước chuẩn bị ly: luôn gọi là "cốc pha chế" (sửa cả chữ cũ "ly sạch" trong dữ liệu / thư viện) */
+const cupFix=t=>String(t).replace(/(Chuẩn bị (?:\{[^}]*\}\s*)?)ly sạch/g,'$1cốc pha chế sạch');
 /* định dạng 1 bước: bôi đậm lượng trong { }, nhiệt độ; k = hệ số nhân */
-function fmtStep(t,k){k=k||1;return String(t).split(BR).map(p=>{
+function fmtStep(t,k){k=k||1;return cupFix(t).split(BR).map(p=>{
   if(p[0]=='{'&&p.slice(-1)=='}'){const m=/^\{\s*([\d.,]+)\s*([^}]*)\}$/.exec(p);if(!m)return E(p.slice(1,-1));let v=parseFloat(m[1].replace(',','.')),u=m[2].trim();if(isNaN(v))return E(p);
     if(!/^°/.test(u))v*=k;if(u=='g'&&v>=1000){v/=1000;u='kg'}else if(u=='ml'&&v>=1000){v/=1000;u='lít'}
     return '<b class=wq>'+(+v.toFixed(2)).toLocaleString('vi-VN')+(u?' '+E(u):'')+'</b>'}
   return E(p).replace(/(\d+(?:[.,]\d+)?\s?°C)/g,'<b class=wt>$1</b>')}).join('')}
-const plain=t=>String(t).replace(/\{\s*([^}]*)\}/g,'$1');
+const plain=t=>cupFix(t).replace(/\{\s*([^}]*)\}/g,'$1');
+/* sửa chữ cũ trong các bước đã lưu (món + NL chế biến); trả 1 nếu có thay đổi */
+function migCup(){let ch=0;const fx=s=>{if(typeof s=='string'){const n=cupFix(s);if(n!=s)ch=1;return n}if(s&&typeof s.t=='string'){const n=cupFix(s.t);if(n!=s.t){ch=1;return Object.assign({},s,{t:n})}}return s};
+  [].concat(S.prods||[],S.mats||[]).forEach(x=>{if(Array.isArray(x.steps))x.steps=x.steps.map(fx)});return ch}
 
 /* ================= BỘ CHỌN NGUYÊN LIỆU (nút + tag) ================= */
 window.pickMat=function(list,cb,o){o=o||{};let q='',tg='';
@@ -41,7 +46,7 @@ window.stepsUI=function(box,init,mk){
   draw();return{get:()=>A.filter(s=>s.t.trim()).map(s=>s.min>0?{t:s.t.trim(),min:s.min}:s.t.trim())}};
 
 /* bước tự tạo từ công thức: rc = [{m,q,u}] */
-window.autoSteps=function(rc,o){o=o||{};const out=[];if(o.cup)out.push('Chuẩn bị {1 cái} ly sạch, không nứt.');
+window.autoSteps=function(rc,o){o=o||{};const out=[];if(o.cup)out.push('Chuẩn bị {1 cái} cốc pha chế sạch, không nứt.');
   (rc||[]).forEach(r=>{const x=mat(r.m);if(!x||!(r.q>0))return;const u=ru(r,x),un=nu(x.unit),verb=o.cup?(x.kind=='prep'||un=='ml'||un=='l'?'Rót':'Cho'):(un=='g'||un=='kg'?'Cân':un=='ml'||un=='l'?'Đong':'Lấy');
     out.push(`${verb} {${sn(cv(r.q,x.unit,u))} ${ul(u)}} ${x.name}.`)});
   if(o.cup)out.push('Hoàn thiện, đậy nắp, dán nhãn tên món và giờ làm, giao khách.');
@@ -138,7 +143,9 @@ function importDrinks(L,overwrite){const {any,R}=importCtx();K.fix();
   L.forEach(d=>{const rc=d.rc.map(t=>{const m=any(t[0]);return m?{m:m.id,q:cv(t[1],un(t[0]),m.unit),u:dU(m)}:null}).filter(Boolean),steps=JSON.parse(JSON.stringify(d.steps)),ex=S.prods.find(p=>eqn(p.name)==eqn(d.n));
     if(ex){if(overwrite){Object.assign(ex,{rc,steps,price:d.price});R.upd++}else if(!(ex.rc&&ex.rc.length)){Object.assign(ex,{rc,steps});R.upd++}else R.skip++}
     else{S.prods.push({id:uid(),name:d.n,price:d.price,cat:d.cat,col:d.col,fr:d.fr,rc,steps,img:''});R.add++}});
-  K.refreshPrep();save();return R}
-function importAll(){const {any,R}=importCtx();K.fix();Object.keys(MENU.raw).forEach(any);Object.keys(MENU.prep).forEach(any);K.refreshPrep();save();return R}
+  migCup();K.refreshPrep();save();return R}
+function importAll(){const {any,R}=importCtx();K.fix();Object.keys(MENU.raw).forEach(any);Object.keys(MENU.prep).forEach(any);migCup();K.refreshPrep();save();return R}
 function done(R){go();alert('✅ Đã cập nhật hệ thống\n'+(R.add?'• Thêm '+R.add+' món mới\n':'')+(R.upd?'• Cập nhật '+R.upd+' món\n':'')+(R.skip?'• '+R.skip+' món đã có — giữ nguyên\n':'')+'• Tạo mới '+R.raw+' NL thô, '+R.prep+' NL chế biến (cái đã có thì giữ nguyên, giá & tồn của bạn không bị đổi)\n\nGiá nguyên liệu là giá tham khảo — vào Kho › NL thô để sửa giá thật / nhập hàng.')}
+/* mở app: sửa chữ cũ trong các bước đã lưu */
+try{if(migCup())save()}catch(e){}
 })();
