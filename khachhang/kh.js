@@ -1,4 +1,4 @@
-/* SauCop — Khách hàng: thiệp cảm ơn, tích điểm bằng ảnh ly nước có dấu giờ, linh vật 3D có xương + hoạt ảnh */
+/* SauCop — Khách hàng: thiệp cảm ơn, tích điểm bằng ảnh ly nước có dấu giờ, linh vật 3D có xương + hoạt ảnh (kéo thả được, thả ra thì rơi) */
 (()=>{
 const $=s=>document.querySelector(s),NEED=8,OFF=8000,DAYS=3,MAXD=3,pad=n=>String(n).padStart(2,'0');
 const API=(window.KH_API||'').trim();
@@ -10,14 +10,76 @@ try{['#lgi','#cvi'].forEach(s=>$(s).src=LOGO_CUP)}catch(e){}
 $('#mfi').src=typeof LOGO_CUP!='undefined'?LOGO_CUP:'';
 /* ---------- linh vật 3D ---------- */
 const Mas=(()=>{
-  const el=$('#mc'),bb=$('#bb');let R,S,K,mix,acts={},cur,clk,bt;
-  const say=(t,ms=3400)=>{bb.textContent=t;bb.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bb.classList.remove('on'),ms)};
+  const el=$('#mc'),bb=$('#bb');let R,S,K,M,mix,acts={},cur,clk,bt;
+  const st=document.createElement('style');st.textContent='#mc{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}#mc.drag{cursor:grabbing}#mc canvas{pointer-events:none}';document.head.appendChild(st);
+  /* trạng thái kéo thả + rơi */
+  const G=2600,BOUNCE=.38,FRIC=.8;
+  let moved=false,restB=null,mx=0,my=0,drag=null,fall=null,sq=0,noClick=false;
+  const rest=()=>{if(!moved){const b=parseFloat(getComputedStyle(el).bottom);if(!isNaN(b))restB=b}return restB==null?0:restB};
+  const floorY=()=>Math.max(0,innerHeight-rest()-el.offsetHeight);
+  const placeBb=()=>{if(!moved)return;const bw=bb.offsetWidth||160,bh=bb.offsetHeight||30;
+    bb.style.bottom='auto';bb.style.left=Math.max(4,Math.min(innerWidth-bw-4,mx+el.offsetWidth*.7))+'px';bb.style.top=Math.max(4,my-bh+10)+'px'};
+  const put=(x,y)=>{mx=Math.max(0,Math.min(innerWidth-el.offsetWidth,x));my=Math.max(0,Math.min(floorY(),y));
+    el.style.left=mx+'px';el.style.top=my+'px';el.style.bottom='auto';placeBb()};
+  const say=(t,ms=3400)=>{bb.textContent=t;placeBb();bb.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bb.classList.remove('on'),ms)};
   const MAP={hello:'Chao',think:'ToMo',cool:'TuTin',ok:'ThumbsUp',cheer:'VuiVe',play:'TinhNghich'};
   const play=(n,reps)=>{const a=acts[n];if(!a)return;a.reset();a.enabled=true;a.setEffectiveWeight(1);
-    if(n=='Idle')a.setLoop(THREE.LoopRepeat,Infinity);else{a.setLoop(THREE.LoopRepeat,reps||1);a.clampWhenFinished=true}
+    if(n=='Idle'||reps===Infinity)a.setLoop(THREE.LoopRepeat,Infinity);else{a.setLoop(THREE.LoopRepeat,reps||1);a.clampWhenFinished=true}
     a.play();if(cur&&cur!==a)cur.crossFadeTo(a,.25,false);else a.fadeIn(.25);cur=a};
   const react=(k,reps)=>play(MAP[k]||k,reps);
   const size=()=>{if(!R)return;const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h,false);K.aspect=w/h;K.updateProjectionMatrix()};
+  /* ---- vật lý rơi + nghiêng/méo khi chạm đất ---- */
+  const landReact=imp=>{
+    if(imp>1300){react('play');say('Úi da! Rơi đau quá 😵',2400)}
+    else if(imp>450){react('cheer');say('Hạ cánh an toàn! 😄',2200)}
+    else play('Idle')};
+  const phys=dt=>{
+    if(M){
+      let tz=0;
+      if(drag&&drag.on)tz=-(drag.vx||0)*.0004;else if(fall)tz=-fall.vx*.0004;
+      tz=Math.max(-.55,Math.min(.55,tz));
+      M.rotation.z+=(tz-M.rotation.z)*Math.min(1,dt*10);
+      sq+=(0-sq)*Math.min(1,dt*9);M.scale.set(1+sq*.5,1-sq,1+sq*.5);
+    }
+    if(!fall)return;
+    const f=fall;f.vy+=G*dt;let x=mx+f.vx*dt,y=my+f.vy*dt;
+    const fl=floorY(),mxx=Math.max(0,innerWidth-el.offsetWidth);
+    if(x<0){x=0;f.vx=Math.abs(f.vx)*.5}else if(x>mxx){x=mxx;f.vx=-Math.abs(f.vx)*.5}
+    if(y<0){y=0;f.vy=Math.abs(f.vy)*.3}
+    if(y>=fl){y=fl;const imp=f.vy;
+      if(f.n==0)landReact(imp);
+      if(imp>380){sq=Math.min(.28,imp/6000);f.vy=-imp*BOUNCE;f.vx*=FRIC;f.n++}
+      else{f.vx=0;f.vy=0;fall=null;sq=Math.max(sq,.1)}}
+    else f.vx*=1-Math.min(1,dt*.4);
+    put(x,y)};
+  const startDrag=()=>{
+    rest();const r=el.getBoundingClientRect();moved=true;fall=null;drag.on=true;
+    el.classList.add('drag');bb.classList.remove('on');put(r.left,r.top);
+    play('Chao',Infinity);say('Ê ê, bế mình lên hả? 😆',2200)};
+  const endDrag=()=>{
+    if(!drag)return;const d=drag;drag=null;
+    if(!d.on)return;
+    el.classList.remove('drag');noClick=true;setTimeout(()=>noClick=false,80);
+    let vx=0,vy=0;const h=d.hist;
+    if(h.length>=2){const a=h[0],b=h[h.length-1],t=(b[0]-a[0])/1000;if(t>.012){vx=(b[1]-a[1])/t;vy=(b[2]-a[2])/t}}
+    const cl=v=>Math.max(-2500,Math.min(2500,v));
+    fall={vx:cl(vx),vy:cl(vy),n:0}};
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button>0)return;
+    const r=el.getBoundingClientRect();
+    drag={id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,on:false,hist:[],vx:0};
+    try{el.setPointerCapture(e.pointerId)}catch(_){}});
+  el.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    if(!drag.on){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;startDrag()}
+    e.preventDefault();
+    const t=performance.now();drag.hist.push([t,e.clientX,e.clientY]);
+    while(drag.hist.length>2&&t-drag.hist[0][0]>100)drag.hist.shift();
+    const h=drag.hist;if(h.length>=2){const a=h[0],b=h[h.length-1],s=(b[0]-a[0])/1000;drag.vx=s>.012?(b[1]-a[1])/s:0}
+    put(e.clientX-drag.ox,e.clientY-drag.oy)});
+  el.addEventListener('pointerup',endDrag);
+  el.addEventListener('pointercancel',endDrag);
+  addEventListener('resize',()=>{if(!moved)return;put(mx,my);if(!drag&&!fall)fall={vx:0,vy:0,n:1}});
   function init(){
     if(!window.THREE||!THREE.GLTFLoader)return;
     const T=THREE;
@@ -27,16 +89,16 @@ const Mas=(()=>{
       const et=new T.CanvasTexture(ec);et.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(R);S.environment=pm.fromEquirectangular(et).texture;pm.dispose()}catch(e){}
     S.add(new T.HemisphereLight(0xffffff,0xd9b88a,.75));const d=new T.DirectionalLight(0xffffff,1.1);d.position.set(2,4,3.5);S.add(d);const f=new T.DirectionalLight(0xffe2b8,.5);f.position.set(-3,1,2);S.add(f);
     new T.GLTFLoader().load('mascot.glb?v=4',g=>{
-      const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh)o.frustumCulled=false});S.add(m);
+      const m=g.scene;M=m;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh)o.frustumCulled=false});S.add(m);
       mix=new T.AnimationMixer(m);g.animations.forEach(a=>acts[a.name]=mix.clipAction(a));
       mix.addEventListener('finished',e=>{if(e.action===cur&&cur!==acts.Idle)play('Idle')});
       el.querySelector('.mfb').style.display='none';el.prepend(R.domElement);size();play('Idle');react('hello',2);
     },undefined,()=>{console.warn('Chưa có khachhang/mascot.glb — đang dùng logo thay linh vật')});
     clk=new T.Clock();addEventListener('resize',size);
-    const loop=()=>{requestAnimationFrame(loop);if(!mix||document.hidden||el.classList.contains('hide'))return;mix.update(Math.min(clk.getDelta(),.05));R.render(S,K)};loop();
+    const loop=()=>{requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);phys(dt);if(!mix||document.hidden||el.classList.contains('hide'))return;mix.update(dt);R.render(S,K)};loop();
   }
   const POOL=[['hello','Xin chào! Chúc bạn một ngày vui ☕'],['play','Hihi, ly nào cũng ngon nha!'],['cool','Cà phê SauCop, chuẩn vị luôn!'],['ok','Tuyệt vời! Ủng hộ quán nhé!'],['think','Hôm nay uống gì nhỉ…?'],['cheer','Yeah! Cùng tích điểm nào!']];
-  let pi=0;el.addEventListener('click',()=>{const p=POOL[pi++%POOL.length];react(p[0],p[0]=='cheer'?2:1);say(p[1])});
+  let pi=0;el.addEventListener('click',()=>{if(noClick)return;const p=POOL[pi++%POOL.length];react(p[0],p[0]=='cheer'?2:1);say(p[1])});
   return{init,react,say,hide:v=>el.classList.toggle('hide',v)};
 })();
 /* ---------- bước ---------- */
