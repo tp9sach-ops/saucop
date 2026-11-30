@@ -43,6 +43,14 @@
 - **Thống kê** (`vStats`, nối vào cuối `V.rep` = tab Báo cáo, theo bộ lọc `rg`): lợi nhuận ròng, lãi gộp, giá vốn bán, chi phí hao hụt, chi phí phát sinh, số ly; **danh mục bán chạy** top 10 (ly, doanh thu, giá vốn, lãi); hao hụt theo NL; chi phí phát sinh theo khoản.
 - Không đổi cấu trúc dữ liệu cũ (chỉ thêm `pk`, `ps` tùy chọn) → không cần sửa GAS. `?v=` hiện: kho.js=2, kho.css=4.
 
+## Cập nhật phiên 6 (công thức bằng nút, các bước hẹn giờ, 100 món, kiến thức)
+- **Chọn nguyên liệu bằng nút** (`pickUI` trong kho.js): tìm kiếm + tag + (tab NL chế biến / NL thô); bỏ hết `<select>`. `prepEd` thứ tự: ① tên đầu ra → ② NL thô (nút ＋) → ③ các bước → ④ cost. `mixEd`: món cũng chọn bằng nút.
+- **Các bước thực hiện**: `m.steps` (NL chế biến) và `p.steps` (món) = mảng `{t, min?}`. Trong `t`, số dạng `{50 g}` tự nhân theo số mẻ (`stepHtml` trong lib.js); `{85 °C}`/phút/giây không nhân. `stepsUI` (kho.js) là trình sửa bước; nút ✨ tạo bước từ nguyên liệu.
+- **Wizard** `runSteps({title,steps,k,intro,doneLabel,onDone})` (lib.js): đếm ngược tự chạy, hết giờ rung + beep + Notification, giữ sáng màn hình. `prepRun` bấm Xác nhận → wizard → hoàn tất mới trừ kho (có link bỏ qua). Món: `playP(id)` từ `prodDet`. Lưu ý: iOS Safari không hỗ trợ rung; thông báo nền chỉ chạy khi trình duyệt cho phép.
+- **💡 Thư viện món gợi ý** (nút ở tab Món, `libOpen`): dữ liệu tải lười từ `menu-catalog.js` (nguyên liệu thô có nhãn hiệu/quy cách/giá THAM KHẢO + 19 công thức chế biến), `menu-d1.js` + `menu-d2.js` (100 món, 10 nhóm × 10, tag). Nhập vào hệ thống bằng `libAdd/libAddPrep`: tự ghép NL đã có (theo `sid` hoặc tên/alias, cùng loại đơn vị; khác loại thì tạo "(mẫu)"), tạo NL thô/NL chế biến/món, kèm bước, ghi chú lý do. Món có `sid`, `tags`, `note`. Validator ở scratchpad không nằm trong repo.
+- **🎓 Tab Học** (`V.learn` trong lib.js, dữ liệu `learn-data.js`: 6 cấp × 4 bài, quiz, bài kiểm tra cuối cấp, lộ trình 12 tuần). Tiến độ lưu `S.learn={done,quiz,exam,pr}`.
+- `?v=` hiện: kho.js=5, kho.css=7, lib.js=1, lib.css=1 (menu/learn nạp với ?v=1 trong lib.js — đổi `VER` khi sửa dữ liệu).
+
 ## Cập nhật phiên 5
 - **Đơn vị cũ kiểu "500g"** (1 đơn vị = 500 g) tự quy đổi trong `fix()` (hàm `legacy`): unit→g/ml, tồn/giá/min/công thức/đơn/nhập/hao hụt/chế biến/kiểm kho đều nhân hệ số, tự đặt quy cách `pk` (mặc định "bịch") + `ps`. Chạy 1 lần rồi lưu.
 - Cột SL của NL thô: có quy cách → "4 bịch"; đơn vị g/ml mà chưa có quy cách → "—".
