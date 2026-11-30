@@ -9,6 +9,7 @@ function read_(){
 }
 function doGet(){return out_({ok:true,msg:'SauCop GAS OK'})}
 function doPost(e){
+  try{const q=JSON.parse(e.postData.contents);if(q.a=='rev'){const s=sheet_();return out_({ok:true,rev:s.getLastRow()<1?0:(+s.getRange(1,1).getValue()||0)})}}catch(x){}
   const l=LockService.getScriptLock();
   try{
     l.waitLock(20000);

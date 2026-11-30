@@ -22,14 +22,42 @@ function pick(cb){const i=document.createElement('input');i.type='file';i.accept
 const thi=(o,t)=>o.img?`<img src="${o.img}">`:t=='p'?`<canvas class=c3 width=200 height=200 data-c="${o.col||'#c99a62'}" data-f="${o.fr||'#d62828'}" data-o="${(o.name||'').length*.9}"></canvas>`:`<div class=em>${o.kind=='prep'?'🧪':'🌿'}</div>`;
 const th=(o,t,c='')=>`<div class="th ${c}">${thi(o,t)}</div>`;
 let lt=0;function loop(t){if(t-lt>33){lt=t;document.querySelectorAll('canvas.c3').forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)draw3(c,c.dataset.c,c.dataset.f,t/1400+(+c.dataset.o||0))})}requestAnimationFrame(loop)}
-/* ---------- ĐỒNG BỘ GAS ---------- */
-const G=()=>localStorage.scG||'';let rev=+localStorage.scRev||0,tm;
-const sy=m=>$('#sy').textContent=m,keep=()=>{localStorage.sc=JSON.stringify(S);localStorage.scRev=rev};
+/* ---------- ĐỒNG BỘ GAS (tự động, 2 chiều, gộp theo từng bản ghi) ---------- */
+{const u=new URLSearchParams(location.search).get('sync');if(u&&/^https:\/\/script\.google\.com\/.+\/exec/.test(u)){localStorage.scG=u;history.replaceState(null,'',location.pathname)}}
+const G=()=>localStorage.scG||'';let rev=+localStorage.scRev||0,tm,base=null,busy=0,again=0,dirtyGo=0,revOK=1;
+try{base=JSON.parse(localStorage.scBase)}catch(e){}
+const J=x=>JSON.stringify(x),isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
+const sy=m=>$('#sy').textContent=m,keep=()=>{localStorage.sc=J(S);localStorage.scRev=rev;localStorage.scBase=J(base)};
 const gas=async b=>(await fetch(G(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)})).json();
-async function pull(){if(!G())return sy('☁ Chưa kết nối');if(document.querySelector('.ov'))return;try{sy('⟳ Đang đồng bộ');const r=await gas({a:'load'});if(!r.ok)throw 0;if(!r.data){await push();return}if(r.rev!=rev){S=r.data;rev=r.rev;keep();go()}sy('☁ Đã đồng bộ')}catch(e){sy('⚠ Offline')}}
-async function push(){if(!G())return;try{sy('⟳ Đang lưu');const r=await gas({a:'save',rev,data:S});if(r.ok){rev=r.rev;keep();sy('☁ Đã lưu')}else if(r.data){S=r.data;rev=r.rev;keep();go();sy('☁ Đã đồng bộ');alert('Thiết bị khác vừa cập nhật dữ liệu — đã tải bản mới nhất. Nếu thao tác vừa rồi chưa thấy, hãy làm lại.')}else throw 0}catch(e){sy('⚠ Chưa lưu được')}}
-function save(){localStorage.sc=JSON.stringify(S);clearTimeout(tm);tm=setTimeout(push,700)}
-function cfgF(){form('☁ Lưu dữ liệu trên Google Apps Script',[{k:'u',l:'Link Web App (kết thúc bằng /exec)',v:G()}],v=>{localStorage.scG=v.u.trim();cm();pull()},'<p class=mu style=margin-top:8px>Triển khai gas/Code.gs thành Web app (Anyone) rồi dán link vào đây. Chi tiết trong HANDOFF.md.</p><div class=row><button class=b onclick="cm();pull()">Đồng bộ ngay</button></div>')}
+/* gộp 3 chiều: b=bản gốc lần đồng bộ trước, l=máy này, r=máy chủ */
+function mgV(B,L,R){if(J(L)==J(R))return L;if(J(L)==J(B))return R;if(J(R)==J(B))return L;
+ if(isO(L)&&isO(R))return mgO(isO(B)?B:{},L,R);if(typeof L=='number'&&typeof R=='number'&&typeof B=='number')return B+(L-B)+(R-B);return L}
+function mgO(b,l,r){const o={};for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
+ const L=l[k],R=r[k],B=b[k];let v;
+ if(Array.isArray(L)||Array.isArray(R))v=mgA(Array.isArray(B)?B:[],Array.isArray(L)?L:[],Array.isArray(R)?R:[]);
+ else if(k=='stock'&&typeof L=='number'&&typeof R=='number'&&typeof B=='number')v=B+(L-B)+(R-B);
+ else v=mgV(B,L,R);if(v!==undefined)o[k]=v}return o}
+function mgA(b,l,r){const kx=x=>isO(x)&&x.id!=null?'#'+x.id:J(x),m=a=>new Map(a.map(x=>[kx(x),x])),B=m(b),L=m(l),R=m(r),o=[],ks=[...new Set([...R.keys(),...L.keys()])];
+ ks.forEach(k=>{const inL=L.has(k),inR=R.has(k),bb=B.get(k),x=L.get(k),y=R.get(k);
+  if(inL&&inR)o.push(J(x)==J(y)?x:mgV(bb,x,y));
+  else if(inL){if(bb===undefined||J(x)!=J(bb))o.push(x)}
+  else{if(bb===undefined||J(y)!=J(bb))o.push(y)}});
+ if(o.length>1&&o.every(x=>isO(x)&&typeof x.t=='number'))o.sort((a,c)=>a.t-c.t);return o}
+function apply(d,rv){const old=J(S);S=mgO(base||{},S,d);rev=rv;base=JSON.parse(J(d));keep();if(J(S)!=old)dirtyGo=1}
+function paint(){if(dirtyGo&&!document.querySelector('.ov')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){dirtyGo=0;go()}}
+async function push(){for(let i=0;i<4;i++){const r=await gas({a:'save',rev,data:S});
+ if(r.ok){rev=r.rev;base=JSON.parse(J(S));keep();return 1}
+ if(r.data)apply(r.data,r.rev);else throw 0}throw 0}
+async function sync(){if(!G())return sy('☁ Chưa kết nối');if(busy){again=1;return}busy=1;
+ try{do{again=0;let need=1;
+  if(revOK){try{const r=await gas({a:'rev'});if(r.ok&&r.rev!==undefined){revOK=1;need=r.rev!=rev||!base||J(S)!=J(base)}else revOK=0}catch(e){throw e}}
+  if(need){const r=await gas({a:'load'});if(!r.ok)throw 0;
+   if(!r.data){await push()}else{if(r.rev!=rev||!base)apply(r.data,r.rev);if(J(S)!=J(base))await push()}}
+  sy('☁ Đã đồng bộ')}while(again);paint()}
+ catch(e){sy('⚠ Offline — sẽ tự thử lại')}finally{busy=0}}
+function save(){localStorage.sc=JSON.stringify(S);sy('⟳ Đang lưu');clearTimeout(tm);tm=setTimeout(sync,250)}
+const pull=sync;
+function cfgF(){const sh=G()?location.origin+location.pathname+'?sync='+encodeURIComponent(G()):'';form('☁ Lưu dữ liệu trên Google Apps Script',[{k:'u',l:'Link Web App (kết thúc bằng /exec)',v:G()}],v=>{localStorage.scG=v.u.trim();cm();sync()},'<p class=mu style=margin-top:8px>Triển khai gas/Code.gs thành Web app (Anyone) rồi dán link vào đây. Dữ liệu tự đồng bộ 2 chiều giữa mọi thiết bị dùng cùng link.</p>'+(sh?'<p class=mu style=margin-top:8px><b>Dùng trên máy khác:</b> mở đúng đường dẫn dưới đây trên máy đó, máy sẽ tự kết nối:</p><input readonly value="'+E(sh)+'" onclick="this.select()" style="width:100%;font-size:12px">':'')+'<div class=row><button class=b onclick="cm();sync()">Đồng bộ ngay</button></div>')}
 /* ---------- BÁN HÀNG ---------- */
 function sell(){const n=sum(C,x=>x.q),st=sum(C,x=>x.q*prod(x.id).price);
 return `<div class=pos><div class=grid>${S.prods.map(p=>{const low=p.rc.some(r=>(mat(r.m)?.stock||0)<r.q);return `<div class=pc onclick="add('${p.id}')">${th(p,'p')}<b>${E(p.name)}</b><i>${f(p.price)}</i>${low?'<em>thiếu NL</em>':''}</div>`}).join('')}</div><aside id=cart class="${open?'open':''}">${cart(st)}</aside></div>${n?`<div id=bar onclick="open=true;go()"><span>🛒 ${n} ly</span><span>${f(st-disc)}đ ›</span></div>`:''}`}
@@ -91,4 +119,4 @@ function restore(i){const r=new FileReader();r.onload=()=>{try{const d=JSON.pars
 /* ---------- KHUNG ---------- */
 const V={sell,ord,stk,prd,rep},N=[['sell','Bán hàng','🛒'],['ord','Đơn','🧾'],['stk','Kho','📦'],['prd','Món','☕'],['rep','Báo cáo','📊']];
 function go(){$('#v').innerHTML=V[tab]();$('#nv').innerHTML=N.map(n=>`<button class="${tab==n[0]?'on':''}" onclick="tab='${n[0]}';open=false;go()"><span>${n[2]}</span>${n[1]}</button>`).join('')}
-$('#lg').innerHTML=LOGOIMG;go();requestAnimationFrame(loop);pull();setInterval(pull,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+$('#lg').innerHTML=LOGOIMG;go();requestAnimationFrame(loop);sync();let tk=0;setInterval(()=>{if(!document.hidden&&(revOK||++tk%3==0))sync()},3000);setInterval(paint,500);['visibilitychange','online','focus'].forEach(e=>addEventListener(e,()=>{if(!document.hidden)sync()}));

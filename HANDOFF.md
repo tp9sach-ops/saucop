@@ -80,3 +80,16 @@ Tạo Google Sheet → Extensions > Apps Script → dán `gas/Code.gs` → Deplo
 5. Công thức chế biến lồng nhau (NL chế biến làm từ NL chế biến khác) — hiện chỉ cho NL thô.
 
 Ghi chú cho người sửa: người dùng thích nhận file hoàn chỉnh hoặc bản vá find-and-replace rõ ràng, làm luôn không hỏi lại; sau mỗi phiên gửi lại prompt bàn giao như file này. Tăng `?v=` trong index.html khi sửa file JS/CSS để điện thoại không dùng bản cache.
+
+## Cập nhật phiên 7 — Đồng bộ đa thiết bị tự động, 2 chiều
+- Lỗi cũ: link GAS (`scG`) chỉ nằm trong localStorage từng máy → máy mới "Chưa kết nối"; xung đột thì ghi đè toàn bộ dữ liệu; poll 20s; bỏ qua khi có modal.
+- app.js (khối ĐỒNG BỘ GAS, `?v=3`): 
+  - Mở app bằng `?sync=<link /exec>` → tự lưu link rồi xóa khỏi URL. Bấm nút ☁ có sẵn đường dẫn chia sẻ để mở trên máy khác.
+  - Gộp 3 chiều theo từng bản ghi (id) với `base` (`localStorage.scBase`) = bản đồng bộ lần trước: thêm/sửa/xóa ở 2 máy đều giữ; trùng sửa thì từng trường, `stock` cộng dồn chênh lệch; mảng có `t` được sắp theo thời gian.
+  - Lưu sau 250ms; poll 3s bằng action `rev` nhẹ (chỉ đọc ô A1); khi server mới hơn thì tải, gộp, vẽ lại (`paint()`, hoãn nếu đang mở modal hoặc đang gõ). Sự kiện online/focus/visibility cũng kích hoạt đồng bộ.
+  - Không còn alert "Thiết bị khác vừa cập nhật".
+- gas/Code.gs: thêm action `rev`. **Phải Deploy lại Web app (New version)** để poll nhanh; nếu chưa, app tự rơi về `load` mỗi ~9s.
+- Test: 2 trình duyệt + GAS giả (scratchpad sync_test.py): nhận tức thì, sửa đồng thời, xóa, tồn kho đều đúng.
+- Chưa làm: gộp Học phong phú từ nhánh `ban-day-du-phien6` (chờ user xác nhận).
+
+QUY TẮC LÀM VIỆC (giữ nguyên): sau MỖI câu trả lời phải đính kèm file handoff .md cập nhật để phiên mới không có bộ nhớ vẫn tiếp tục đúng và chi tiết; nếu không đủ chỗ làm xong hết thì gửi handoff trước.
