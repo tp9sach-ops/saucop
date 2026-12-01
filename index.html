@@ -1,1 +1,35 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SauCop Coffee</title><meta name="theme-color" content="#f6f4e4"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,800;0,900;1,900&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="mobile.css?v=2"><link rel="stylesheet" href="theme.css?v=3"><link rel="stylesheet" href="ui3d.css?v=1"><link rel="stylesheet" href="cupfix.css?v=2"><link rel="stylesheet" href="kho.css?v=7"><link rel="stylesheet" href="kho2.css?v=1"><script src="logo.js?v=2"></script><script src="logo-fix.js?v=2"></script></head><body><header><span class="lg" id="lg"></span><span class="bn">SAUCOP COFFEE</span><button id="sy" onclick="cfgF()">☁ Chưa kết nối</button></header><div id="v"></div><nav id="nv"></nav><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script><script src="cup3d.js?v=4"></script><script src="app.js?v=3"></script><script src="link.js?v=1"></script><script src="mobile.js?v=2"></script><script src="theme.js?v=4"></script><script src="ui3d.js?v=1"></script><script src="cupglb.js?v=4"></script><script src="cupfix.js?v=2"></script><script src="kho.js?v=5"></script><script src="kho2.js?v=2"></script><script src="learn.js?v=1"></script><script src="quy.js?v=1"></script><script src="mascot-app.js?v=1"></script></body></html>
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ổi Non SAU CỐP – Mascot rig</title>
+<style>
+html,body{margin:0;height:100%;background:#fbefe3;font-family:system-ui,sans-serif;color:#5a2e17}
+#c{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;background:rgba(251,239,227,.92)}
+button{border:0;border-radius:999px;padding:9px 16px;background:#7a3b1d;color:#fff;font-size:15px;cursor:pointer}
+button.on{background:#8bc34a;color:#2c1a0d}
+#t{position:fixed;top:10px;left:0;right:0;text-align:center;font-weight:700}
+#msg{position:fixed;top:40px;left:0;right:0;text-align:center;font-size:13px}
+</style></head><body>
+<div id="t">Ổi Non – SAU CỐP</div><div id="msg">Đang tải…</div><canvas id="c"></canvas><div id="bar"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/controls/OrbitControls.js"></script>
+<script>
+const NAMES={idle:'Đứng nghỉ',wave:'Vẫy tay',happy:'Vui vẻ',surprised:'Bất ngờ',love:'Yêu thích',cool:'Ngầu',run:'Chạy nhanh',walk:'Đi bộ',sleep:'Ngủ ngon',think:'Suy nghĩ'};
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.setPixelRatio(devicePixelRatio);r.outputEncoding=THREE.sRGBEncoding;
+const s=new THREE.Scene();s.background=new THREE.Color(0xfbefe3);
+const cam=new THREE.PerspectiveCamera(35,1,.01,50);cam.position.set(0,.55,2.4);
+const oc=new THREE.OrbitControls(cam,r.domElement);oc.target.set(0,.5,0);oc.update();
+s.add(new THREE.HemisphereLight(0xffffff,0xd9c3a8,.85));const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(1.5,2.5,2);s.add(d);
+const g=new THREE.Mesh(new THREE.CircleGeometry(.7,48),new THREE.MeshBasicMaterial({color:0xe9d3bd}));g.rotation.x=-Math.PI/2;g.position.y=-.002;s.add(g);
+function fit(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',fit);fit();
+let mixer,actions={},cur;const clock=new THREE.Clock();
+new THREE.GLTFLoader().load('mascot_rigged.glb',gl=>{
+  gl.scene.traverse(o=>{o.frustumCulled=false});s.add(gl.scene);mixer=new THREE.AnimationMixer(gl.scene);
+  const bar=document.getElementById('bar');
+  gl.animations.forEach(a=>{actions[a.name]=mixer.clipAction(a);const b=document.createElement('button');b.textContent=NAMES[a.name]||a.name;b.onclick=()=>play(a.name);b.id='b_'+a.name;bar.appendChild(b)});
+  play('idle');document.getElementById('msg').textContent='Kéo để xoay, cuộn để zoom';
+},undefined,e=>{document.getElementById('msg').textContent='Không tải được mascot_rigged.glb – hãy mở bằng máy chủ web (GitHub Pages) và đặt file GLB cùng thư mục.'});
+function play(n){const a=actions[n];if(cur&&cur!==a)cur.fadeOut(.25);a.reset().fadeIn(.25).play();cur=a;document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.id==='b_'+n))}
+(function loop(){requestAnimationFrame(loop);if(mixer)mixer.update(clock.getDelta());r.render(s,cam)})();
+</script></body></html>
